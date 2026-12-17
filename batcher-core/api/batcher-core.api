@@ -47,25 +47,3 @@ public abstract interface class pro/vlprojects/batcher/writer/fallback/WritingFa
 public abstract interface class pro/vlprojects/batcher/writer/fallback/WritingFallbackReason {
 }
 
-public final class pro/vlprojects/batcher/writer/metric/RecordWritingStatus : java/lang/Enum {
-	public static final field LOST Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
-	public static final field PERSISTED Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
-	public static final field SENT_TO_FALLBACK Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
-	public static fun values ()[Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
-}
-
-public final class pro/vlprojects/batcher/writer/metric/WriteMode : java/lang/Enum {
-	public static final field BATCH Lpro/vlprojects/batcher/writer/metric/WriteMode;
-	public static final field ONE_BY_ONE Lpro/vlprojects/batcher/writer/metric/WriteMode;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/writer/metric/WriteMode;
-	public static fun values ()[Lpro/vlprojects/batcher/writer/metric/WriteMode;
-}
-
-public abstract interface class pro/vlprojects/batcher/writer/metric/WriterMeter {
-	public fun incrementBatchWriting (Lpro/vlprojects/batcher/writer/metric/WriteMode;Ljava/time/Duration;)V
-	public fun incrementRecordWriting (ILpro/vlprojects/batcher/writer/metric/RecordWritingStatus;)V
-}
-
