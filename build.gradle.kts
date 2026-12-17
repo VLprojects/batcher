@@ -17,9 +17,7 @@ subprojects {
             explicitApi()
             compilerOptions {
                 allWarningsAsErrors = true
-                // `fun onBatchWritten(...) {}` in an interface compiles to a JVM default method only. Without
-                // this it is also copied to BatcherMeter$DefaultImpls for Kotlin before 2.2, and that class
-                // would stay in the published API for good.
+                // Interface defaults stay JVM default methods only: no DefaultImpls in the published API.
                 jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
             }
             // A breaking change shows up as a diff of the checked-in dump.

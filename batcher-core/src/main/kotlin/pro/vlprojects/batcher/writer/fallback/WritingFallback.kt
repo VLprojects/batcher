@@ -1,16 +1,11 @@
 package pro.vlprojects.batcher.writer.fallback
 
-import pro.vlprojects.batcher.data.Record
+import pro.vlprojects.batcher.Record
 
-/**
- * Keeps what could not be written until something replays it, and throws when it cannot: silence
- * here turns a loss into a clean shutdown. [error] is null when nothing was thrown, as with a stop
- * that ran out of time.
- */
+// A throw counts the records as lost.
 public fun interface WritingFallback<in R : Record<*>> {
+    public fun handle(records: Collection<R>, reason: WritingFallbackReason)
 
-    public fun handle(records: Collection<R>, reason: WritingFallbackReason, error: Throwable?)
-
-    public fun handle(record: R, reason: WritingFallbackReason, error: Throwable?): Unit =
-        handle(listOf(record), reason, error)
+    public fun handle(record: R, reason: WritingFallbackReason): Unit = listOf(record)
+        .let { records -> handle(records, reason) }
 }

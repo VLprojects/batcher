@@ -1,13 +1,9 @@
 package pro.vlprojects.batcher.queue.fallback
 
-import pro.vlprojects.batcher.data.Batch
-import pro.vlprojects.batcher.data.Record
+import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.Record
 
-/**
- * Keeps a dispatched batch the writing queue did not take, and throws when it cannot: the buffer
- * lets go of the batch once this returns. [error] is null when nothing was thrown, as with a full queue.
- */
+// A throw counts the batch as lost: the buffer lets go of it once this returns.
 public fun interface EnqueuingFallback<in R : Record<*>> {
-
-    public fun handle(batch: Batch<R>, reason: EnqueuingFallbackReason, error: Throwable?)
+    public fun handle(batch: Batch<R>, reason: EnqueuingFallbackReason)
 }
