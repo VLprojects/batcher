@@ -3,7 +3,7 @@ package pro.vlprojects.batcher.buffer
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 
-// Called from the consumer, the dispatching, the writer and the scrape threads: must be thread-safe.
+// Called from the consumer, the scheduler, the writer and the scrape threads: must be thread-safe.
 public interface RecordBuffer<R : Record<*>> {
 
     public fun open()
