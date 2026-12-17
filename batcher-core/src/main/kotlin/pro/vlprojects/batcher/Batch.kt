@@ -4,7 +4,7 @@ import java.util.UUID
 
 public class Batch<out R : Record<*>> private constructor(
     public val id: UUID,
-    // Not copied: a batch of thousands is dispatched many times a second.
+    // Keeps the given list without a defensive copy: the buffer hands over a list it no longer touches.
     public val records: List<R>,
 ) {
 
