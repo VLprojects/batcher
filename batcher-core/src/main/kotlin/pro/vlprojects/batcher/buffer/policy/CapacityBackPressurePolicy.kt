@@ -4,7 +4,7 @@ import pro.vlprojects.batcher.buffer.BufferUsage
 
 public class CapacityBackPressurePolicy(
     public val capacity: Int,
-) : BufferBackPressurePolicy {
+) : BufferBackPressurePolicy<BufferUsage> {
 
     override val name: String = "capacity"
 

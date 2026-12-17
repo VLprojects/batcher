@@ -6,7 +6,7 @@ import java.time.Duration
 public class BatchSizeDispatchPolicy(
     public val batchSize: Int,
     override val checkInterval: Duration,
-) : DispatchPolicy {
+) : DispatchPolicy<BufferUsage> {
 
     override val name: String = "batch_size"
 
