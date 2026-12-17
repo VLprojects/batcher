@@ -1,7 +1,7 @@
 package pro.vlprojects.batcher.buffer.metric
 
-import pro.vlprojects.batcher.buffer.accept.BufferBackPressurePolicy
-import pro.vlprojects.batcher.buffer.dispatch.DispatchPolicy
+import pro.vlprojects.batcher.buffer.policy.BufferBackPressurePolicy
+import pro.vlprojects.batcher.buffer.policy.DispatchPolicy
 import java.time.Duration
 
 public interface BufferMeter {
@@ -12,11 +12,11 @@ public interface BufferMeter {
 
     public fun watchOldestRecordWait(wait: () -> Duration) {}
 
-    public fun incrementBatchDispatching(policy: DispatchPolicy<*>) {}
+    public fun incrementBatchDispatching(policy: DispatchPolicy) {}
 
     public fun incrementBatchDispatchingOnClose() {}
 
-    public fun incrementBackPressureApplying(recordCount: Int, policy: BufferBackPressurePolicy<*>) {}
+    public fun incrementBackPressureApplying(recordCount: Int, policy: BufferBackPressurePolicy) {}
 
-    public fun incrementPolicyChecking(policy: DispatchPolicy<*>, status: PolicyCheckStatus) {}
+    public fun incrementPolicyChecking(policy: DispatchPolicy, status: PolicyCheckStatus) {}
 }
