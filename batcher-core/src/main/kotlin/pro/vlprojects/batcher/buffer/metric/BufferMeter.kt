@@ -12,11 +12,11 @@ public interface BufferMeter {
 
     public fun watchOldestRecordWait(wait: () -> Duration) {}
 
-    public fun incrementBatchDispatching(policy: DispatchPolicy) {}
+    public fun incrementBatchDispatching(policy: DispatchPolicy<*>) {}
 
     public fun incrementBatchDispatchingOnClose() {}
 
-    public fun incrementBackPressureApplying(recordCount: Int, policy: BufferBackPressurePolicy) {}
+    public fun incrementBackPressureApplying(recordCount: Int, policy: BufferBackPressurePolicy<*>) {}
 
-    public fun incrementPolicyChecking(policy: DispatchPolicy, status: PolicyCheckStatus) {}
+    public fun incrementPolicyChecking(policy: DispatchPolicy<*>, status: PolicyCheckStatus) {}
 }
