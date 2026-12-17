@@ -1,12 +1,12 @@
-package pro.vlprojects.batcher.queue.enqueue
+package pro.vlprojects.batcher.queue.policy
 
-import pro.vlprojects.batcher.queue.usage.BatchCountMeasurable
+import pro.vlprojects.batcher.queue.QueueUsage
 import java.time.Duration
 
 public class CapacityQueueBackPressurePolicy(
     public val capacity: Int,
     override val enqueueTimeout: Duration,
-) : QueueBackPressurePolicy<BatchCountMeasurable> {
+) : QueueBackPressurePolicy {
 
     override val name: String = "capacity"
 
@@ -17,7 +17,7 @@ public class CapacityQueueBackPressurePolicy(
         }
     }
 
-    override fun isFull(queue: BatchCountMeasurable): Boolean = queue.countBatches() >= capacity
+    override fun isSaturated(usage: QueueUsage): Boolean = usage.batchCount >= capacity
 
     override fun toString(): String =
         "CapacityQueueBackPressurePolicy[capacity: $capacity, enqueueTimeout: $enqueueTimeout]"

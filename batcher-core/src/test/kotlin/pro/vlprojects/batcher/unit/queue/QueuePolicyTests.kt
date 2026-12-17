@@ -4,18 +4,18 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import pro.vlprojects.batcher.queue.enqueue.CapacityQueueBackPressurePolicy
+import pro.vlprojects.batcher.queue.policy.CapacityQueueBackPressurePolicy
 import java.time.Duration
 
 class QueuePolicyTests {
 
     @Test
-    fun `the capacity back-pressure policy pushes back once the queue is full`() {
+    fun `the capacity back-pressure policy saturates once the queue holds its capacity`() {
         val policy = CapacityQueueBackPressurePolicy(capacity = 2, enqueueTimeout = Duration.ZERO)
 
-        assertFalse(policy.isFull(FixedBatchCount(1)))
-        assertTrue(policy.isFull(FixedBatchCount(2)))
-        assertTrue(policy.isFull(FixedBatchCount(3)))
+        assertFalse(policy.isSaturated(FixedQueueUsage(batchCount = 1)))
+        assertTrue(policy.isSaturated(FixedQueueUsage(batchCount = 2)))
+        assertTrue(policy.isSaturated(FixedQueueUsage(batchCount = 3)))
     }
 
     @Test
