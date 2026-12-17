@@ -400,7 +400,7 @@ def types(pal):
 			a.t(x + 16, y + 48 + j * 18, line, color=(hue + "-soft") if hue else "soft", mono=mono, size=12 if mono else NOTE)
 
 	card(0, top, "batcher", [("accept(record)", True), ("start(), stop()", True)])
-	card(1, top, "record buffer", [("add(record)", True), ("poll(), acknowledge()", True)])
+	card(1, top, "record buffer", [("add(record)", True), ("pull(), acknowledge()", True)])
 	card(2, top, "writing batch queue", [("enqueue(batch)", True), ("take(), acknowledge()", True)])
 	card(3, top, "batch writer", [("persist(batch)", True), ("persist(record)", True)], "green", "yours")
 

@@ -8,7 +8,7 @@
     <rect x="212.0" y="16.0" width="204.0" height="76.0" rx="6" fill="#E3E8ED"/>
     <text x="228.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="start">record buffer</text>
     <text x="228.0" y="64.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636E" text-anchor="start">add(record)</text>
-    <text x="228.0" y="82.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636E" text-anchor="start">poll(), acknowledge()</text>
+    <text x="228.0" y="82.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636E" text-anchor="start">pull(), acknowledge()</text>
     <rect x="456.0" y="16.0" width="196.0" height="76.0" rx="6" fill="#E3E8ED"/>
     <text x="472.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="start">writing batch queue</text>
     <text x="472.0" y="64.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636E" text-anchor="start">enqueue(batch)</text>
