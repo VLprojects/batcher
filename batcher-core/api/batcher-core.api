@@ -18,9 +18,6 @@ public abstract interface class pro/vlprojects/batcher/Record {
 	public abstract fun getPayload ()Ljava/lang/Object;
 }
 
-public abstract interface class pro/vlprojects/batcher/usage/UsageMeasurable {
-}
-
 public abstract interface class pro/vlprojects/batcher/writer/BatchWriter {
 	public abstract fun persist (Lpro/vlprojects/batcher/Batch;)V
 	public abstract fun persist (Lpro/vlprojects/batcher/Record;)V
