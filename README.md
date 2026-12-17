@@ -267,8 +267,8 @@ delivers the batch again.
 ### What an implementation keeps
 
 - `RecordBuffer` and `WritingBatchQueue` are called from several threads: the
-  consumer, the dispatching, the writer and the scrape thread for the buffer, the
-  dispatching and the writer thread for the queue. Both must be thread-safe.
+  consumer, the scheduler, the writer and the scrape thread for the buffer, the
+  scheduler and the writer thread for the queue. Both must be thread-safe.
 - `add` returns once the record is in; a throw means it is not, and the record
   is still the caller's.
 - `pull()` returns everything the buffer collects, oldest first, in batches
@@ -460,7 +460,7 @@ The queue's back pressure is a `CapacityQueueBackPressurePolicy` over
 `write-queue-capacity`, and a bean of your own replaces it. A full queue holds
 up the dispatched batch for at most `write-queue-enqueue-timeout`, then hands it
 to the `EnqueuingFallback`: its records belong to callers that have returned.
-The thread that waits is the dispatching one; a message listener that waits
+The thread that waits is the batcher's scheduler; a message listener that waits
 stops acknowledging, and the broker stops delivering. The source itself is
 guarded by the buffer's back-pressure policy and the `AcceptingFallback`.
 
