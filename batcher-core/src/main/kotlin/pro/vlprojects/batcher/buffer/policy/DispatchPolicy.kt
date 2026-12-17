@@ -3,11 +3,11 @@ package pro.vlprojects.batcher.buffer.policy
 import pro.vlprojects.batcher.buffer.BufferUsage
 import java.time.Duration
 
-public interface DispatchPolicy {
+public interface DispatchPolicy<in U : BufferUsage> {
 
     public val name: String
 
     public val checkInterval: Duration
 
-    public fun isDue(usage: BufferUsage): Boolean
+    public fun isDue(usage: U): Boolean
 }

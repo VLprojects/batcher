@@ -8,7 +8,7 @@ class RecordingAcceptingFallback : AcceptingFallback<TestRecord> {
 
     val handled = mutableListOf<Collection<TestRecord>>()
 
-    override fun handle(records: Collection<TestRecord>, policy: BufferBackPressurePolicy) {
+    override fun handle(records: Collection<TestRecord>, policy: BufferBackPressurePolicy<*>) {
         handled.add(records)
     }
 }
