@@ -18,3 +18,60 @@ public abstract interface class pro/vlprojects/batcher/Record {
 	public abstract fun getPayload ()Ljava/lang/Object;
 }
 
+public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
+	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
+	public fun add (Ljava/util/Collection;)V
+	public abstract fun add (Lpro/vlprojects/batcher/Record;)V
+	public abstract fun close ()V
+	public abstract fun open ()V
+	public abstract fun pull ()Ljava/util/List;
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/policy/BufferAcceptancePolicy {
+	public abstract fun accepts (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/buffer/policy/CapacityAcceptancePolicy : pro/vlprojects/batcher/buffer/policy/BufferAcceptancePolicy {
+	public fun <init> (I)V
+	public synthetic fun accepts (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+	public fun accepts (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;)Z
+	public final fun getCapacity ()I
+	public fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/usage/BufferUsage {
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/usage/RecordCountUsage : pro/vlprojects/batcher/buffer/usage/BufferUsage {
+	public abstract fun countRecords ()I
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/usage/RecordWaitUsage : pro/vlprojects/batcher/buffer/usage/BufferUsage {
+	public abstract fun measureMaxRecordWait ()Ljava/time/Duration;
+}
+
+public abstract interface class pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+}
+
+public final class pro/vlprojects/batcher/dispatch/policy/DurationDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+	public fun <init> (Ljava/time/Duration;)V
+	public final fun getMaxDuration ()Ljava/time/Duration;
+	public fun getName ()Ljava/lang/String;
+	public synthetic fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+	public fun isReady (Lpro/vlprojects/batcher/buffer/usage/RecordWaitUsage;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/dispatch/policy/SizeDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+	public fun <init> (I)V
+	public final fun getBatchSize ()I
+	public fun getName ()Ljava/lang/String;
+	public synthetic fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+	public fun isReady (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
