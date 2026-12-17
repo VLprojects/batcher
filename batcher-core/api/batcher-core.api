@@ -27,11 +27,6 @@ public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
 	public abstract fun pull ()Ljava/util/List;
 }
 
-public abstract interface class pro/vlprojects/batcher/buffer/fallback/AcceptingFallback {
-	public abstract fun handle (Ljava/util/Collection;Lpro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy;)V
-	public fun handle (Lpro/vlprojects/batcher/Record;Lpro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy;)V
-}
-
 public abstract interface class pro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy {
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isSaturated (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
