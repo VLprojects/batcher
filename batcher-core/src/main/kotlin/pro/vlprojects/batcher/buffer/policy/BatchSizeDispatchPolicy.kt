@@ -1,12 +1,12 @@
-package pro.vlprojects.batcher.buffer.dispatch
+package pro.vlprojects.batcher.buffer.policy
 
-import pro.vlprojects.batcher.buffer.usage.RecordCountMeasurable
+import pro.vlprojects.batcher.buffer.BufferUsage
 import java.time.Duration
 
 public class BatchSizeDispatchPolicy(
     public val batchSize: Int,
     override val checkInterval: Duration,
-) : DispatchPolicy<RecordCountMeasurable> {
+) : DispatchPolicy {
 
     override val name: String = "batch_size"
 
@@ -17,7 +17,7 @@ public class BatchSizeDispatchPolicy(
         }
     }
 
-    override fun isDue(buffer: RecordCountMeasurable): Boolean = buffer.countRecords() >= batchSize
+    override fun isDue(usage: BufferUsage): Boolean = usage.recordCount >= batchSize
 
     override fun toString(): String = "BatchSizeDispatchPolicy[batchSize: $batchSize, checkInterval: $checkInterval]"
 }

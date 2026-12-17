@@ -4,9 +4,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import pro.vlprojects.batcher.buffer.accept.CapacityBackPressurePolicy
-import pro.vlprojects.batcher.buffer.dispatch.BatchSizeDispatchPolicy
-import pro.vlprojects.batcher.buffer.dispatch.DurationDispatchPolicy
+import pro.vlprojects.batcher.buffer.policy.BatchSizeDispatchPolicy
+import pro.vlprojects.batcher.buffer.policy.CapacityBackPressurePolicy
+import pro.vlprojects.batcher.buffer.policy.DurationDispatchPolicy
 import java.time.Duration
 
 class BufferPolicyTests {
@@ -17,27 +17,27 @@ class BufferPolicyTests {
     fun `the batch size policy dispatches on the record that fills a batch`() {
         val policy = BatchSizeDispatchPolicy(batchSize = 2, checkInterval = checkInterval)
 
-        assertFalse(policy.isDue(FixedRecordCount(1)))
-        assertTrue(policy.isDue(FixedRecordCount(2)))
-        assertTrue(policy.isDue(FixedRecordCount(3)))
+        assertFalse(policy.isDue(FixedBufferUsage(recordCount = 1)))
+        assertTrue(policy.isDue(FixedBufferUsage(recordCount = 2)))
+        assertTrue(policy.isDue(FixedBufferUsage(recordCount = 3)))
     }
 
     @Test
     fun `the duration policy dispatches once the oldest record has waited the max duration`() {
         val policy = DurationDispatchPolicy(maxDuration = Duration.ofSeconds(1), checkInterval = checkInterval)
 
-        assertFalse(policy.isDue(FixedOldestRecordWait(Duration.ofMillis(999))))
-        assertTrue(policy.isDue(FixedOldestRecordWait(Duration.ofSeconds(1))))
-        assertTrue(policy.isDue(FixedOldestRecordWait(Duration.ofSeconds(2))))
+        assertFalse(policy.isDue(FixedBufferUsage(oldestRecordWait = Duration.ofMillis(999))))
+        assertTrue(policy.isDue(FixedBufferUsage(oldestRecordWait = Duration.ofSeconds(1))))
+        assertTrue(policy.isDue(FixedBufferUsage(oldestRecordWait = Duration.ofSeconds(2))))
     }
 
     @Test
-    fun `the capacity back-pressure policy pushes back once the buffer is full`() {
+    fun `the capacity back-pressure policy saturates once the buffer holds its capacity`() {
         val policy = CapacityBackPressurePolicy(capacity = 2)
 
-        assertFalse(policy.isFull(FixedRecordCount(1)))
-        assertTrue(policy.isFull(FixedRecordCount(2)))
-        assertTrue(policy.isFull(FixedRecordCount(3)))
+        assertFalse(policy.isSaturated(FixedBufferUsage(recordCount = 1)))
+        assertTrue(policy.isSaturated(FixedBufferUsage(recordCount = 2)))
+        assertTrue(policy.isSaturated(FixedBufferUsage(recordCount = 3)))
     }
 
     @Test
