@@ -1,0 +1,23 @@
+public final class pro/vlprojects/batcher/Batch {
+	public static final field Factory Lpro/vlprojects/batcher/Batch$Factory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/util/UUID;
+	public final fun getRecords ()Ljava/util/List;
+	public final fun getSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/Batch$Factory {
+	public final fun of (Ljava/util/List;Ljava/util/UUID;)Lpro/vlprojects/batcher/Batch;
+	public static synthetic fun of$default (Lpro/vlprojects/batcher/Batch$Factory;Ljava/util/List;Ljava/util/UUID;ILjava/lang/Object;)Lpro/vlprojects/batcher/Batch;
+}
+
+public abstract interface class pro/vlprojects/batcher/Record {
+	public abstract fun getAcceptedAt ()Ljava/time/Instant;
+	public abstract fun getPayload ()Ljava/lang/Object;
+}
+
+public abstract interface class pro/vlprojects/batcher/usage/UsageMeasurable {
+}
+
