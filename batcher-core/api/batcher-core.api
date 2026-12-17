@@ -81,10 +81,6 @@ public final class pro/vlprojects/batcher/queue/fallback/QueueOverflow : pro/vlp
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class pro/vlprojects/batcher/queue/metric/QueueMeter {
-	public fun watchWritingQueue (Lkotlin/jvm/functions/Function0;)V
-}
-
 public abstract interface class pro/vlprojects/batcher/queue/usage/BatchCountMeasurable : pro/vlprojects/batcher/usage/UsageMeasurable {
 	public abstract fun countBatches ()I
 }
