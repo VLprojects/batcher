@@ -17,7 +17,7 @@ public class DurationDispatchPolicy(
         }
     }
 
-    override fun requiresDispatch(buffer: OldestRecordWaitMeasurable): Boolean =
+    override fun isDue(buffer: OldestRecordWaitMeasurable): Boolean =
         buffer.measureOldestRecordWait() >= maxDuration
 
     override fun toString(): String = "DurationDispatchPolicy[maxDuration: $maxDuration, checkInterval: $checkInterval]"

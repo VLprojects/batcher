@@ -12,7 +12,7 @@ public class CapacityBackPressurePolicy(
         require(capacity > 0) { "Capacity must be positive, [capacity: $capacity]" }
     }
 
-    override fun requiresBackPressure(buffer: RecordCountMeasurable): Boolean = buffer.countRecords() >= capacity
+    override fun isFull(buffer: RecordCountMeasurable): Boolean = buffer.countRecords() >= capacity
 
     override fun toString(): String = "CapacityBackPressurePolicy[capacity: $capacity]"
 }

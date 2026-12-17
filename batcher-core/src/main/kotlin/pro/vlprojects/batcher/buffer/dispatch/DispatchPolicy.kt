@@ -9,5 +9,5 @@ public interface DispatchPolicy<in U : UsageMeasurable> {
 
     public val checkInterval: Duration
 
-    public fun requiresDispatch(buffer: U): Boolean
+    public fun isDue(buffer: U): Boolean
 }

@@ -8,13 +8,13 @@ public interface RecordBuffer<R : Record<*>> {
 
     public fun open()
 
+    public fun close()
+
     public fun add(record: R)
 
     public fun add(records: Collection<R>): Unit = records.forEach(::add)
 
-    public fun dispatch(batchSize: Int): List<Batch<R>>
+    public fun poll(batchSize: Int): List<Batch<R>>
 
-    public fun confirm(batch: Batch<R>)
-
-    public fun close()
+    public fun acknowledge(batch: Batch<R>)
 }
