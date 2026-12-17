@@ -6,7 +6,7 @@ import java.time.Duration
 public class DurationDispatchPolicy(
     public val maxDuration: Duration,
     override val checkInterval: Duration,
-) : DispatchPolicy {
+) : DispatchPolicy<BufferUsage> {
 
     override val name: String = "duration"
 
