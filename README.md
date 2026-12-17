@@ -247,13 +247,13 @@ Everything in the pipeline above is an interface in `batcher-core`.
 | `Record<T>` | your own record type: `payload` as it came, `acceptedAt`, and anything else you need back, where it came from say; every other type takes `R : Record<*>` | **yours** |
 | `Batch<R>` | accepted records in order, so the first is the oldest, and an id | value type, created by `Batch.of` |
 | `BatchWriter<R>` | one insert of one batch | **yours**, there is no default |
-| `RecordBuffer<R>` | hold records until the batcher dispatches them, in batches of at most `batch-size`, and keep a dispatched batch until it is written or parked (`confirm`); no schedule and no listeners of its own | in memory |
+| `RecordBuffer<R>` | hold records until the batcher dispatches them, in batches of at most `batch-size`, and keep a polled batch until it is written or parked (`acknowledge`); no schedule and no listeners of its own | in memory |
 | `UsageMeasurable` | what a stage reports about what it holds, one subtype per usage: `RecordCountMeasurable` (`countRecords()`) and `OldestRecordWaitMeasurable` (`measureOldestRecordWait()`) for a buffer, `BatchCountMeasurable` (`countBatches()`) for a queue | the in-memory buffer and queue report all of theirs |
 | `DispatchPolicy<U>` | one rule for when a batch is due, over one usage, and its `checkInterval`, at least a millisecond: how often the batcher asks it with no new record; fixed when the batcher is built, taken as policies over its buffer's type, so one whose usage it does not report does not compile; a repeated name is refused | `BatchSizeDispatchPolicy` (`batch-size`, checked every second as a backstop) and `DurationDispatchPolicy` (`buffering-max-duration`, checked every `buffering-check-interval`) |
-| `BufferBackPressurePolicy<U>` | what a full buffer means: asked before every record goes in, over one usage like a dispatch policy; once one requires back pressure (`requiresBackPressure`), the record goes to the `AcceptingFallback` | `CapacityBackPressurePolicy` (`buffer-capacity`) |
-| `QueueBackPressurePolicy<U>` | what a full writing queue means: asked before every dispatched batch is enqueued, over one queue usage; while one requires back pressure (`requiresBackPressure`), the batcher waits up to its `enqueueTimeout`, then the batch goes to the `EnqueuingFallback` | `CapacityQueueBackPressurePolicy` (`write-queue-capacity`, `write-queue-enqueue-timeout`) |
+| `BufferBackPressurePolicy<U>` | what a full buffer means: asked before every record goes in, over one usage like a dispatch policy; once one finds it full (`isFull`), the record goes to the `AcceptingFallback` | `CapacityBackPressurePolicy` (`buffer-capacity`) |
+| `QueueBackPressurePolicy<U>` | what a full writing queue means: asked before every dispatched batch is enqueued, over one queue usage; while one finds it full (`isFull`), the batcher waits up to its `enqueueTimeout`, then the batch goes to the `EnqueuingFallback` | `CapacityQueueBackPressurePolicy` (`write-queue-capacity`, `write-queue-enqueue-timeout`) |
 | `BatchDispatchedListener<R>` | take a batch the batcher has dispatched; any number, added to the batcher and removed at run time | one that enqueues into the writing queue |
-| `WritingBatchQueue<R>` | hold dispatched batches until the writer takes one, and keep a taken one until it is confirmed | in memory, bounded |
+| `WritingBatchQueue<R>` | hold dispatched batches until the writer takes one, and keep a taken one until it is acknowledged | in memory, bounded |
 | `AcceptingFallback<R>` | decide what becomes of records back pressure turned away before the buffer: throw to reject them to the source, or park or drop them | reject |
 | `EnqueuingFallback<R>` | keep a dispatched batch the writing queue did not take, with the reason; a throw counts it as lost | none: log at ERROR and count |
 | `WritingFallback<R>` | keep what could not be written, with the reason; a throw counts the records as lost | none: log at ERROR and count |
@@ -271,9 +271,9 @@ delivers the batch again.
   dispatching and the writer thread for the queue. Both must be thread-safe.
 - `add` returns once the record is in; a throw means it is not, and the record
   is still the caller's.
-- `dispatch(batchSize)` returns everything the buffer collects, oldest first,
+- `poll(batchSize)` returns everything the buffer collects, oldest first,
   in batches of at most `batchSize`. What it returns no longer counts towards
-  the usage but stays with the buffer until `confirm`.
+  the usage but stays with the buffer until `acknowledge`.
 - `take(timeout)` returns null when nothing came within the timeout, and from
   the moment the queue is closed and empty. `requeue` puts a taken batch back
   ahead of the rest; `takeAll`, after the writer has stopped, returns what is
@@ -290,12 +290,12 @@ delivers the batch again.
 A stage lets go of a batch only once the next one has taken it:
 
 - the buffer drops the records of a dispatched batch only once it is written or
-  parked in the fallback, end to end: a buffer whose source acknowledges on
-  confirm, a message broker say, loses nothing even with the writing queue in
+  parked in the fallback, end to end: a buffer whose source is acknowledged
+  only then, a message broker say, loses nothing even with the writing queue in
   memory;
 - the batcher hands a dispatched batch to every `BatchDispatchedListener`; a
   throw from any keeps it with the batcher, and all the listeners get it again;
-- the writer takes a batch from the writing queue and confirms it once the batch
+- the writer takes a batch from the writing queue and acknowledges it once the batch
   is written or parked; a stop that interrupts the write requeues it.
 
 In memory this costs nothing. For a durable buffer or queue it is the point
@@ -418,7 +418,7 @@ A durable buffer and queue move the line:
 - **Durability holds** as far as the stores do: a record is safe once `accept`
   returns, and a hard kill loses nothing either one has committed.
 - **At least once, not at most once.** A crash between a write and its
-  confirmation writes the batch again. Pass `Batch.id` as the
+  acknowledgement writes the batch again. Pass `Batch.id` as the
   `insert_deduplication_token`.
 - **Order** holds only as far as the queue keeps it, and not at all across
   several instances writing from one queue.
@@ -464,7 +464,7 @@ guarded by the buffer's back-pressure policy and the `AcceptingFallback`.
 
 `buffer-capacity` and `write-queue-capacity` are the memory bound:
 `buffer-capacity + batch-size * write-queue-capacity` records at most. A
-dispatched record stays with the buffer until it is confirmed, but it is the
+dispatched record stays with the buffer until it is acknowledged, but it is the
 same object the queue holds, so it is not counted twice.
 
 The buffer's back pressure is a `CapacityBackPressurePolicy` over

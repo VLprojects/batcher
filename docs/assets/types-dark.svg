@@ -7,12 +7,12 @@
     <text x="32.0" y="82.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#9198A1" text-anchor="start">start(), stop()</text>
     <rect x="212.0" y="16.0" width="204.0" height="76.0" rx="6" fill="#29313C"/>
     <text x="228.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#E6EDF3" text-anchor="start">record buffer</text>
-    <text x="228.0" y="64.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#9198A1" text-anchor="start">holds records and</text>
-    <text x="228.0" y="82.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#9198A1" text-anchor="start">dispatches them in batches</text>
+    <text x="228.0" y="64.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#9198A1" text-anchor="start">add(record)</text>
+    <text x="228.0" y="82.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#9198A1" text-anchor="start">poll(), acknowledge()</text>
     <rect x="456.0" y="16.0" width="196.0" height="76.0" rx="6" fill="#29313C"/>
     <text x="472.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#E6EDF3" text-anchor="start">writing batch queue</text>
     <text x="472.0" y="64.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#9198A1" text-anchor="start">enqueue(batch)</text>
-    <text x="472.0" y="82.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#9198A1" text-anchor="start">take(), confirm()</text>
+    <text x="472.0" y="82.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#9198A1" text-anchor="start">take(), acknowledge()</text>
     <rect x="692.0" y="16.0" width="172.0" height="76.0" rx="6" fill="#5BF08A"/>
     <text x="708.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#03240E" text-anchor="start">batch writer</text>
     <text x="848.0" y="42.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#03240E" text-anchor="end">yours</text>
