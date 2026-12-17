@@ -13,15 +13,15 @@ public interface WritingBatchQueue<R : Record<*>> {
 
     public fun open()
 
+    public fun close()
+
     public fun enqueue(batch: Batch<R>): EnqueueStatus
 
     public fun take(timeout: Duration): Batch<R>?
 
-    public fun confirm(batch: Batch<R>)
+    public fun acknowledge(batch: Batch<R>)
 
     public fun requeue(batch: Batch<R>)
-
-    public fun close()
 
     public fun takeAll(): List<Batch<R>>
 }

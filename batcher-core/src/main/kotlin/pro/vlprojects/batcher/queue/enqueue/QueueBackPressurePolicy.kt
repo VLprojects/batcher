@@ -9,5 +9,5 @@ public interface QueueBackPressurePolicy<in U : UsageMeasurable> {
 
     public val enqueueTimeout: Duration
 
-    public fun requiresBackPressure(queue: U): Boolean
+    public fun isFull(queue: U): Boolean
 }

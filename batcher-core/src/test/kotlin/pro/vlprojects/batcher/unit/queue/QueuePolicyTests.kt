@@ -13,9 +13,9 @@ class QueuePolicyTests {
     fun `the capacity back-pressure policy pushes back once the queue is full`() {
         val policy = CapacityQueueBackPressurePolicy(capacity = 2, enqueueTimeout = Duration.ZERO)
 
-        assertFalse(policy.requiresBackPressure(FixedBatchCount(1)))
-        assertTrue(policy.requiresBackPressure(FixedBatchCount(2)))
-        assertTrue(policy.requiresBackPressure(FixedBatchCount(3)))
+        assertFalse(policy.isFull(FixedBatchCount(1)))
+        assertTrue(policy.isFull(FixedBatchCount(2)))
+        assertTrue(policy.isFull(FixedBatchCount(3)))
     }
 
     @Test

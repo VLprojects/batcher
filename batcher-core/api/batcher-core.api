@@ -93,8 +93,8 @@ public final class pro/vlprojects/batcher/queue/EnqueueStatus : java/lang/Enum {
 }
 
 public abstract interface class pro/vlprojects/batcher/queue/WritingBatchQueue {
+	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public abstract fun close ()V
-	public abstract fun confirm (Lpro/vlprojects/batcher/Batch;)V
 	public abstract fun enqueue (Lpro/vlprojects/batcher/Batch;)Lpro/vlprojects/batcher/queue/EnqueueStatus;
 	public abstract fun isClosed ()Z
 	public abstract fun isEmpty ()Z
@@ -109,15 +109,15 @@ public final class pro/vlprojects/batcher/queue/enqueue/CapacityQueueBackPressur
 	public final fun getCapacity ()I
 	public fun getEnqueueTimeout ()Ljava/time/Duration;
 	public fun getName ()Ljava/lang/String;
-	public fun requiresBackPressure (Lpro/vlprojects/batcher/queue/usage/BatchCountMeasurable;)Z
-	public synthetic fun requiresBackPressure (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+	public fun isFull (Lpro/vlprojects/batcher/queue/usage/BatchCountMeasurable;)Z
+	public synthetic fun isFull (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class pro/vlprojects/batcher/queue/enqueue/QueueBackPressurePolicy {
 	public abstract fun getEnqueueTimeout ()Ljava/time/Duration;
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun requiresBackPressure (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+	public abstract fun isFull (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
 }
 
 public final class pro/vlprojects/batcher/queue/fallback/EnqueueFailed : pro/vlprojects/batcher/queue/fallback/EnqueuingFallbackReason {

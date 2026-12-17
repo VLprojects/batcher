@@ -17,7 +17,7 @@ public class CapacityQueueBackPressurePolicy(
         }
     }
 
-    override fun requiresBackPressure(queue: BatchCountMeasurable): Boolean = queue.countBatches() >= capacity
+    override fun isFull(queue: BatchCountMeasurable): Boolean = queue.countBatches() >= capacity
 
     override fun toString(): String =
         "CapacityQueueBackPressurePolicy[capacity: $capacity, enqueueTimeout: $enqueueTimeout]"
