@@ -16,7 +16,7 @@ class RecordingBuffer : RecordBuffer<TestRecord> {
         added.add(record)
     }
 
-    override fun poll(batchSize: Int) = emptyList<Batch<TestRecord>>()
+    override fun pull() = emptyList<Batch<TestRecord>>()
 
     override fun acknowledge(batch: Batch<TestRecord>) {}
 }

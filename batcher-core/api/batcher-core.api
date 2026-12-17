@@ -24,7 +24,7 @@ public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
 	public abstract fun add (Lpro/vlprojects/batcher/Record;)V
 	public abstract fun close ()V
 	public abstract fun open ()V
-	public abstract fun poll (I)Ljava/util/List;
+	public abstract fun pull ()Ljava/util/List;
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy {

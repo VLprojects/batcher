@@ -14,7 +14,7 @@ public interface RecordBuffer<R : Record<*>> {
 
     public fun add(records: Collection<R>): Unit = records.forEach(::add)
 
-    public fun poll(batchSize: Int): List<Batch<R>>
+    public fun pull(): List<Batch<R>>
 
     public fun acknowledge(batch: Batch<R>)
 }
