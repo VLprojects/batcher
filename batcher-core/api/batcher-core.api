@@ -76,6 +76,34 @@ public abstract interface class pro/vlprojects/batcher/buffer/fallback/Accepting
 	public fun handle (Lpro/vlprojects/batcher/Record;Lpro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy;)V
 }
 
+public final class pro/vlprojects/batcher/buffer/metric/AcceptanceStatus : java/lang/Enum {
+	public static final field ACCEPTED Lpro/vlprojects/batcher/buffer/metric/AcceptanceStatus;
+	public static final field REJECTED Lpro/vlprojects/batcher/buffer/metric/AcceptanceStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/buffer/metric/AcceptanceStatus;
+	public static fun values ()[Lpro/vlprojects/batcher/buffer/metric/AcceptanceStatus;
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/metric/BufferMeter {
+	public fun incrementBackPressureApplying (ILpro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy;)V
+	public fun incrementBatchDispatching (Lpro/vlprojects/batcher/buffer/dispatch/DispatchPolicy;)V
+	public fun incrementBatchDispatchingOnClose ()V
+	public fun incrementPolicyChecking (Lpro/vlprojects/batcher/buffer/dispatch/DispatchPolicy;Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;)V
+	public fun incrementRecordAccepting (ILpro/vlprojects/batcher/buffer/metric/AcceptanceStatus;)V
+	public fun watchBufferedRecords (Lkotlin/jvm/functions/Function0;)V
+	public fun watchOldestRecordWait (Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class pro/vlprojects/batcher/buffer/metric/PolicyCheckStatus : java/lang/Enum {
+	public static final field BATCH_DISPATCHED Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;
+	public static final field BUFFER_EMPTY Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;
+	public static final field FAILED Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;
+	public static final field NOT_DUE Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;
+	public static fun values ()[Lpro/vlprojects/batcher/buffer/metric/PolicyCheckStatus;
+}
+
 public abstract interface class pro/vlprojects/batcher/buffer/usage/OldestRecordWaitMeasurable : pro/vlprojects/batcher/usage/UsageMeasurable {
 	public abstract fun measureOldestRecordWait ()Ljava/time/Duration;
 }
@@ -84,6 +112,32 @@ public abstract interface class pro/vlprojects/batcher/buffer/usage/RecordCountM
 	public abstract fun countRecords ()I
 }
 
+public abstract interface class pro/vlprojects/batcher/queue/metric/QueueMeter {
+	public fun watchWritingQueue (Lkotlin/jvm/functions/Function0;)V
+}
+
 public abstract interface class pro/vlprojects/batcher/usage/UsageMeasurable {
+}
+
+public final class pro/vlprojects/batcher/writer/metric/RecordWritingStatus : java/lang/Enum {
+	public static final field LOST Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
+	public static final field PERSISTED Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
+	public static final field SENT_TO_FALLBACK Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
+	public static fun values ()[Lpro/vlprojects/batcher/writer/metric/RecordWritingStatus;
+}
+
+public final class pro/vlprojects/batcher/writer/metric/WriteMode : java/lang/Enum {
+	public static final field BATCH Lpro/vlprojects/batcher/writer/metric/WriteMode;
+	public static final field ONE_BY_ONE Lpro/vlprojects/batcher/writer/metric/WriteMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/writer/metric/WriteMode;
+	public static fun values ()[Lpro/vlprojects/batcher/writer/metric/WriteMode;
+}
+
+public abstract interface class pro/vlprojects/batcher/writer/metric/WriterMeter {
+	public fun incrementBatchWriting (Lpro/vlprojects/batcher/writer/metric/WriteMode;Ljava/time/Duration;)V
+	public fun incrementRecordWriting (ILpro/vlprojects/batcher/writer/metric/RecordWritingStatus;)V
 }
 
