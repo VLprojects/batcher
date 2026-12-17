@@ -57,15 +57,6 @@ public abstract interface class pro/vlprojects/batcher/buffer/usage/RecordWaitUs
 	public abstract fun measureMaxRecordWait ()Ljava/time/Duration;
 }
 
-public final class pro/vlprojects/batcher/dispatch/policy/BatchSizeDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
-	public fun <init> (I)V
-	public final fun getBatchSize ()I
-	public fun getName ()Ljava/lang/String;
-	public synthetic fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
-	public fun isReady (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;)Z
-	public fun toString ()Ljava/lang/String;
-}
-
 public abstract interface class pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
@@ -77,6 +68,15 @@ public final class pro/vlprojects/batcher/dispatch/policy/DurationDispatchPolicy
 	public fun getName ()Ljava/lang/String;
 	public synthetic fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
 	public fun isReady (Lpro/vlprojects/batcher/buffer/usage/RecordWaitUsage;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/dispatch/policy/SizeDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+	public fun <init> (I)V
+	public final fun getBatchSize ()I
+	public fun getName ()Ljava/lang/String;
+	public synthetic fun isReady (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+	public fun isReady (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
