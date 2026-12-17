@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
@@ -16,6 +17,8 @@ subprojects {
             explicitApi()
             compilerOptions {
                 allWarningsAsErrors = true
+                // Interface defaults stay JVM default methods only: no DefaultImpls in the published API.
+                jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
             }
             // A breaking change shows up as a diff of the checked-in dump.
             @OptIn(ExperimentalAbiValidation::class)
