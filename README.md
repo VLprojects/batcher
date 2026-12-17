@@ -267,7 +267,7 @@ delivers the batch again.
 ### What an implementation keeps
 
 - `RecordBuffer` and `WritingBatchQueue` are called from several threads: the
-  consumer, the dispatching and the scrape thread for the buffer, the
+  consumer, the dispatching, the writer and the scrape thread for the buffer, the
   dispatching and the writer thread for the queue. Both must be thread-safe.
 - `add` returns once the record is in; a throw means it is not, and the record
   is still the caller's.
