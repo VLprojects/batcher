@@ -1,0 +1,52 @@
+package pro.vlprojects.batcher.unit
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import pro.vlprojects.batcher.Batch
+import java.util.UUID
+
+class BatchTests {
+
+    private val id = UUID.fromString("0f8c2a4e-6b1d-4f3a-9e2c-7d5b8a1c3e6f")
+
+    private val records = listOf(TestRecord("first"), TestRecord("second"))
+
+    @Test
+    fun `a batch holds at least one record`() {
+        assertThrows<IllegalArgumentException> { Batch.of(emptyList<TestRecord>()) }
+    }
+
+    @Test
+    fun `every new batch gets an id of its own`() {
+        assertNotEquals(Batch.of(records).id, Batch.of(records).id)
+    }
+
+    @Test
+    fun `a restored batch keeps the id it is given`() {
+        assertEquals(id, Batch.of(records, id).id)
+    }
+
+    @Test
+    fun `batches with one id and the same records are equal`() {
+        val first = Batch.of(records, id)
+        val second = Batch.of(records, id)
+
+        assertEquals(first, second)
+        assertEquals(first.hashCode(), second.hashCode())
+    }
+
+    @Test
+    fun `batches with different ids are not equal`() {
+        assertNotEquals(Batch.of(records), Batch.of(records))
+    }
+
+    @Test
+    fun `the log line of a batch carries no records`() {
+        val batch = Batch.of(listOf(TestRecord("secret")))
+
+        assertFalse("secret" in batch.toString())
+    }
+}
