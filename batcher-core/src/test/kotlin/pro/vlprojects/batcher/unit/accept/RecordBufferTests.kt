@@ -1,4 +1,4 @@
-package pro.vlprojects.batcher.unit.buffer
+package pro.vlprojects.batcher.unit.accept
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

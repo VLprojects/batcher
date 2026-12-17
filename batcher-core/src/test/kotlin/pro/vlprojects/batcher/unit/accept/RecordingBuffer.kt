@@ -1,7 +1,7 @@
-package pro.vlprojects.batcher.unit.buffer
+package pro.vlprojects.batcher.unit.accept
 
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.buffer.RecordBuffer
+import pro.vlprojects.batcher.accept.RecordBuffer
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecordingBuffer : RecordBuffer<TestRecord> {
