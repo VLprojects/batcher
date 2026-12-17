@@ -2,9 +2,9 @@ package pro.vlprojects.batcher.buffer.policy
 
 import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 
-public class CapacityBackPressurePolicy(
+public class CapacityAcceptancePolicy(
     public val capacity: Int,
-) : BufferBackPressurePolicy<RecordCountUsage> {
+) : BufferAcceptancePolicy<RecordCountUsage> {
 
     override val name: String = "capacity"
 
@@ -12,7 +12,7 @@ public class CapacityBackPressurePolicy(
         require(capacity > 0) { "Capacity must be positive, [capacity: $capacity]" }
     }
 
-    override fun isSaturated(usage: RecordCountUsage): Boolean = usage.countRecords() >= capacity
+    override fun accepts(usage: RecordCountUsage): Boolean = usage.countRecords() < capacity
 
-    override fun toString(): String = "CapacityBackPressurePolicy[capacity: $capacity]"
+    override fun toString(): String = "CapacityAcceptancePolicy[capacity: $capacity]"
 }

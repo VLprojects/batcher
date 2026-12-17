@@ -4,21 +4,21 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import pro.vlprojects.batcher.buffer.policy.CapacityBackPressurePolicy
+import pro.vlprojects.batcher.buffer.policy.CapacityAcceptancePolicy
 
 class BufferPolicyTests {
 
     @Test
-    fun `the capacity back-pressure policy saturates once the buffer holds its capacity`() {
-        val policy = CapacityBackPressurePolicy(capacity = 2)
+    fun `the capacity policy accepts until the buffer holds its capacity`() {
+        val policy = CapacityAcceptancePolicy(capacity = 2)
 
-        assertFalse(policy.isSaturated(FixedBufferUsage(recordCount = 1)))
-        assertTrue(policy.isSaturated(FixedBufferUsage(recordCount = 2)))
-        assertTrue(policy.isSaturated(FixedBufferUsage(recordCount = 3)))
+        assertTrue(policy.accepts(FixedBufferUsage(recordCount = 1)))
+        assertFalse(policy.accepts(FixedBufferUsage(recordCount = 2)))
+        assertFalse(policy.accepts(FixedBufferUsage(recordCount = 3)))
     }
 
     @Test
     fun `a buffer capacity must be positive`() {
-        assertThrows<IllegalArgumentException> { CapacityBackPressurePolicy(capacity = 0) }
+        assertThrows<IllegalArgumentException> { CapacityAcceptancePolicy(capacity = 0) }
     }
 }
