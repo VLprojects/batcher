@@ -4,7 +4,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 import java.time.Duration
 
-// Called from the scheduler and the writer threads: must be thread-safe.
+// Must be thread-safe: enqueue comes from one thread, take, acknowledge and requeue from another.
 public interface WritingBatchQueue<R : Record<*>> {
 
     public val isClosed: Boolean
