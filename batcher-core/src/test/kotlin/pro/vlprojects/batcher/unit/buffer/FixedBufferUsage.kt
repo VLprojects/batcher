@@ -1,6 +1,6 @@
 package pro.vlprojects.batcher.unit.buffer
 
-import pro.vlprojects.batcher.buffer.BufferUsage
+import pro.vlprojects.batcher.buffer.usage.BufferUsage
 import java.time.Duration
 
 class FixedBufferUsage(

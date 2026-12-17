@@ -1,6 +1,6 @@
 package pro.vlprojects.batcher.buffer.policy
 
-import pro.vlprojects.batcher.buffer.BufferUsage
+import pro.vlprojects.batcher.buffer.usage.BufferUsage
 
 public class CapacityBackPressurePolicy(
     public val capacity: Int,
