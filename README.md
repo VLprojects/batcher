@@ -248,10 +248,10 @@ Everything in the pipeline above is an interface in `batcher-core`.
 | `Batch<R>` | accepted records in order, so the first is the oldest, and an id | value type, created by `Batch.of` |
 | `BatchWriter<R>` | one insert of one batch | **yours**, there is no default |
 | `RecordBuffer<R>` | hold records until the batcher dispatches them, in batches of at most `batch-size`, and keep a pulled batch until it is written or parked (`acknowledge`); no schedule and no listeners of its own | in memory |
-| `UsageMeasurable` | what a stage reports about what it holds, one subtype per usage: `RecordCountMeasurable` (`countRecords()`) and `OldestRecordWaitMeasurable` (`measureOldestRecordWait()`) for a buffer, `BatchCountMeasurable` (`countBatches()`) for a queue | the in-memory buffer and queue report all of theirs |
-| `DispatchPolicy<U>` | one rule for when a batch is due, over one usage, and its `checkInterval`, at least a millisecond: how often the batcher asks it with no new record; fixed when the batcher is built, taken as policies over its buffer's type, so one whose usage it does not report does not compile; a repeated name is refused | `BatchSizeDispatchPolicy` (`batch-size`, checked every second as a backstop) and `DurationDispatchPolicy` (`buffering-max-duration`, checked every `buffering-check-interval`) |
-| `BufferBackPressurePolicy<U>` | what a full buffer means: asked before every record goes in, over one usage like a dispatch policy; once one finds it full (`isFull`), the record goes to the `AcceptingFallback` | `CapacityBackPressurePolicy` (`buffer-capacity`) |
-| `QueueBackPressurePolicy<U>` | what a full writing queue means: asked before every dispatched batch is enqueued, over one queue usage; while one finds it full (`isFull`), the batcher waits up to its `enqueueTimeout`, then the batch goes to the `EnqueuingFallback` | `CapacityQueueBackPressurePolicy` (`write-queue-capacity`, `write-queue-enqueue-timeout`) |
+| `BufferUsage`, `QueueUsage` | what a stage reports about what it holds: `recordCount` and `oldestRecordWait` for a buffer, `batchCount` for a queue; a stage of yours may report more in a subtype | `RecordBuffer` and `WritingBatchQueue` extend them |
+| `DispatchPolicy<U>` | one rule for when a batch is due, over the buffer usage or a subtype of it, and its `checkInterval`, at least a millisecond: how often the batcher asks it with no new record; fixed when the batcher is built, taken as policies over its buffer's type, so one whose usage it does not report does not compile; a repeated name is refused | `BatchSizeDispatchPolicy` (`batch-size`, checked every second as a backstop) and `DurationDispatchPolicy` (`buffering-max-duration`, checked every `buffering-check-interval`) |
+| `BufferBackPressurePolicy<U>` | what a full buffer means: asked before every record goes in, over the buffer usage like a dispatch policy; once one finds it saturated (`isSaturated`), the record goes to the `AcceptingFallback` | `CapacityBackPressurePolicy` (`buffer-capacity`) |
+| `QueueBackPressurePolicy<U>` | what a full writing queue means: asked before every dispatched batch is enqueued, over the queue usage; while one finds it saturated (`isSaturated`), the batcher waits up to its `enqueueTimeout`, then the batch goes to the `EnqueuingFallback` | `CapacityQueueBackPressurePolicy` (`write-queue-capacity`, `write-queue-enqueue-timeout`) |
 | `BatchDispatchedListener<R>` | take a batch the batcher has dispatched; any number, added to the batcher and removed at run time | one that enqueues into the writing queue |
 | `WritingBatchQueue<R>` | hold dispatched batches until the writer takes one, and keep a taken one until it is acknowledged | in memory, bounded |
 | `AcceptingFallback<R>` | decide what becomes of records back pressure turned away before the buffer: throw to reject them to the source, or park or drop them | reject |
@@ -280,7 +280,7 @@ delivers the batch again.
   the moment the queue is closed and empty. `requeue` puts a taken batch back
   ahead of the rest; `takeAll`, after the writer has stopped, returns what is
   left for the fallback.
-- `countRecords`, `measureOldestRecordWait` and `countBatches` are read on
+- `recordCount`, `oldestRecordWait` and `batchCount` are read on
   every scrape too, so they must be cheap.
 - A policy's `name` is the `policy` tag of its metrics: dashboards key on it,
   so it must not change, and a batcher refuses two policies of one name.
@@ -329,7 +329,7 @@ keep the defaults while another one does not.
 | `EnqueuingFallback<R>` | batches the queue did not take must go somewhere: a log, a table, back to a queue |
 | `WritingFallback<R>` | failed records must go somewhere: a log, a table, back to a queue |
 | `BufferBackPressurePolicy<U>` | the buffer must be bounded by something other than a record count, bytes say |
-| `DispatchPolicy<U>` | a batch is due by a rule of yours, for example a byte budget over a `MemoryMeasurable` of its own; it adds to the two defaults |
+| `DispatchPolicy<U>` | a batch is due by a rule of yours, for example a byte budget over a `BufferUsage` subtype of its own that reports bytes; it adds to the two defaults |
 | `QueueBackPressurePolicy<U>` | the queue must be bounded by something other than a batch count |
 | `RecordBuffer<R>` | it must report a usage the default does not (bytes in memory), records must be grouped on the way in (a key per table), or survive a restart, for example in Redis |
 | `WritingBatchQueue<R>` | batches must survive a restart, for example in Kafka, RabbitMQ or a table |
