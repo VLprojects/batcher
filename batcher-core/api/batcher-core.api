@@ -18,7 +18,16 @@ public abstract interface class pro/vlprojects/batcher/Record {
 	public abstract fun getPayload ()Ljava/lang/Object;
 }
 
-public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
+public abstract interface class pro/vlprojects/batcher/buffer/BatchDispatchedListener {
+	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/BufferUsage {
+	public abstract fun getOldestRecordWait ()Ljava/time/Duration;
+	public abstract fun getRecordCount ()I
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer : pro/vlprojects/batcher/buffer/BufferUsage {
 	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public fun add (Ljava/util/Collection;)V
 	public abstract fun add (Lpro/vlprojects/batcher/Record;)V
@@ -27,63 +36,45 @@ public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
 	public abstract fun pull ()Ljava/util/List;
 }
 
-public abstract interface class pro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy {
-	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isFull (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+public abstract interface class pro/vlprojects/batcher/buffer/fallback/AcceptingFallback {
+	public abstract fun handle (Ljava/util/Collection;Lpro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy;)V
+	public fun handle (Lpro/vlprojects/batcher/Record;Lpro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy;)V
 }
 
-public final class pro/vlprojects/batcher/buffer/accept/CapacityBackPressurePolicy : pro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy {
-	public fun <init> (I)V
-	public final fun getCapacity ()I
-	public fun getName ()Ljava/lang/String;
-	public fun isFull (Lpro/vlprojects/batcher/buffer/usage/RecordCountMeasurable;)Z
-	public synthetic fun isFull (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class pro/vlprojects/batcher/buffer/dispatch/BatchDispatchedListener {
-	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
-}
-
-public final class pro/vlprojects/batcher/buffer/dispatch/BatchSizeDispatchPolicy : pro/vlprojects/batcher/buffer/dispatch/DispatchPolicy {
+public final class pro/vlprojects/batcher/buffer/policy/BatchSizeDispatchPolicy : pro/vlprojects/batcher/buffer/policy/DispatchPolicy {
 	public fun <init> (ILjava/time/Duration;)V
 	public final fun getBatchSize ()I
 	public fun getCheckInterval ()Ljava/time/Duration;
 	public fun getName ()Ljava/lang/String;
-	public fun isDue (Lpro/vlprojects/batcher/buffer/usage/RecordCountMeasurable;)Z
-	public synthetic fun isDue (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+	public fun isDue (Lpro/vlprojects/batcher/buffer/BufferUsage;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class pro/vlprojects/batcher/buffer/dispatch/DispatchPolicy {
-	public abstract fun getCheckInterval ()Ljava/time/Duration;
+public abstract interface class pro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy {
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isDue (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+	public abstract fun isSaturated (Lpro/vlprojects/batcher/buffer/BufferUsage;)Z
 }
 
-public final class pro/vlprojects/batcher/buffer/dispatch/DurationDispatchPolicy : pro/vlprojects/batcher/buffer/dispatch/DispatchPolicy {
+public final class pro/vlprojects/batcher/buffer/policy/CapacityBackPressurePolicy : pro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy {
+	public fun <init> (I)V
+	public final fun getCapacity ()I
+	public fun getName ()Ljava/lang/String;
+	public fun isSaturated (Lpro/vlprojects/batcher/buffer/BufferUsage;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/policy/DispatchPolicy {
+	public abstract fun getCheckInterval ()Ljava/time/Duration;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun isDue (Lpro/vlprojects/batcher/buffer/BufferUsage;)Z
+}
+
+public final class pro/vlprojects/batcher/buffer/policy/DurationDispatchPolicy : pro/vlprojects/batcher/buffer/policy/DispatchPolicy {
 	public fun <init> (Ljava/time/Duration;Ljava/time/Duration;)V
 	public fun getCheckInterval ()Ljava/time/Duration;
 	public final fun getMaxDuration ()Ljava/time/Duration;
 	public fun getName ()Ljava/lang/String;
-	public fun isDue (Lpro/vlprojects/batcher/buffer/usage/OldestRecordWaitMeasurable;)Z
-	public synthetic fun isDue (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+	public fun isDue (Lpro/vlprojects/batcher/buffer/BufferUsage;)Z
 	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class pro/vlprojects/batcher/buffer/fallback/AcceptingFallback {
-	public abstract fun handle (Ljava/util/Collection;Lpro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy;)V
-	public fun handle (Lpro/vlprojects/batcher/Record;Lpro/vlprojects/batcher/buffer/accept/BufferBackPressurePolicy;)V
-}
-
-public abstract interface class pro/vlprojects/batcher/buffer/usage/OldestRecordWaitMeasurable : pro/vlprojects/batcher/usage/UsageMeasurable {
-	public abstract fun measureOldestRecordWait ()Ljava/time/Duration;
-}
-
-public abstract interface class pro/vlprojects/batcher/buffer/usage/RecordCountMeasurable : pro/vlprojects/batcher/usage/UsageMeasurable {
-	public abstract fun countRecords ()I
-}
-
-public abstract interface class pro/vlprojects/batcher/usage/UsageMeasurable {
 }
 

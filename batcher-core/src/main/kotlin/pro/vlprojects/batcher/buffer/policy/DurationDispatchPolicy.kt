@@ -1,12 +1,12 @@
-package pro.vlprojects.batcher.buffer.dispatch
+package pro.vlprojects.batcher.buffer.policy
 
-import pro.vlprojects.batcher.buffer.usage.OldestRecordWaitMeasurable
+import pro.vlprojects.batcher.buffer.BufferUsage
 import java.time.Duration
 
 public class DurationDispatchPolicy(
     public val maxDuration: Duration,
     override val checkInterval: Duration,
-) : DispatchPolicy<OldestRecordWaitMeasurable> {
+) : DispatchPolicy {
 
     override val name: String = "duration"
 
@@ -17,8 +17,7 @@ public class DurationDispatchPolicy(
         }
     }
 
-    override fun isDue(buffer: OldestRecordWaitMeasurable): Boolean =
-        buffer.measureOldestRecordWait() >= maxDuration
+    override fun isDue(usage: BufferUsage): Boolean = usage.oldestRecordWait >= maxDuration
 
     override fun toString(): String = "DurationDispatchPolicy[maxDuration: $maxDuration, checkInterval: $checkInterval]"
 }
