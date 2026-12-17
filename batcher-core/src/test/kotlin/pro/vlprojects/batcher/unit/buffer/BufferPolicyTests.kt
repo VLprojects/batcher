@@ -26,9 +26,9 @@ class BufferPolicyTests {
     fun `the duration policy dispatches once the oldest record has waited the max duration`() {
         val policy = DurationDispatchPolicy(maxDuration = Duration.ofSeconds(1), checkInterval = checkInterval)
 
-        assertFalse(policy.isDue(FixedBufferUsage(oldestRecordWait = Duration.ofMillis(999))))
-        assertTrue(policy.isDue(FixedBufferUsage(oldestRecordWait = Duration.ofSeconds(1))))
-        assertTrue(policy.isDue(FixedBufferUsage(oldestRecordWait = Duration.ofSeconds(2))))
+        assertFalse(policy.isDue(FixedBufferUsage(maxRecordWait = Duration.ofMillis(999))))
+        assertTrue(policy.isDue(FixedBufferUsage(maxRecordWait = Duration.ofSeconds(1))))
+        assertTrue(policy.isDue(FixedBufferUsage(maxRecordWait = Duration.ofSeconds(2))))
     }
 
     @Test

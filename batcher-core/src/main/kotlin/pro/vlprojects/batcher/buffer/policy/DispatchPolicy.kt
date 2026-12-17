@@ -1,8 +1,9 @@
 package pro.vlprojects.batcher.buffer.policy
 
+import pro.vlprojects.batcher.buffer.usage.BufferUsage
 import java.time.Duration
 
-public interface DispatchPolicy<in U> {
+public interface DispatchPolicy<in U : BufferUsage> {
 
     public val name: String
 
