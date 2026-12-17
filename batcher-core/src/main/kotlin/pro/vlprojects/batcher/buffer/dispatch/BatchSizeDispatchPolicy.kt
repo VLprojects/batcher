@@ -17,7 +17,7 @@ public class BatchSizeDispatchPolicy(
         }
     }
 
-    override fun requiresDispatch(buffer: RecordCountMeasurable): Boolean = buffer.countRecords() >= batchSize
+    override fun isDue(buffer: RecordCountMeasurable): Boolean = buffer.countRecords() >= batchSize
 
     override fun toString(): String = "BatchSizeDispatchPolicy[batchSize: $batchSize, checkInterval: $checkInterval]"
 }

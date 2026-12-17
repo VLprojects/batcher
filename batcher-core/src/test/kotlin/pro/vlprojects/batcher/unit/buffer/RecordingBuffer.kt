@@ -10,13 +10,13 @@ class RecordingBuffer : RecordBuffer<TestRecord> {
 
     override fun open() {}
 
+    override fun close() {}
+
     override fun add(record: TestRecord) {
         added.add(record)
     }
 
-    override fun dispatch(batchSize: Int) = emptyList<Batch<TestRecord>>()
+    override fun poll(batchSize: Int) = emptyList<Batch<TestRecord>>()
 
-    override fun confirm(batch: Batch<TestRecord>) {}
-
-    override fun close() {}
+    override fun acknowledge(batch: Batch<TestRecord>) {}
 }

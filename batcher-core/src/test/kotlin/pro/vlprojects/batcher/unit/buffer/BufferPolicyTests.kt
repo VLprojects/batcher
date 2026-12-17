@@ -17,27 +17,27 @@ class BufferPolicyTests {
     fun `the batch size policy dispatches on the record that fills a batch`() {
         val policy = BatchSizeDispatchPolicy(batchSize = 2, checkInterval = checkInterval)
 
-        assertFalse(policy.requiresDispatch(FixedRecordCount(1)))
-        assertTrue(policy.requiresDispatch(FixedRecordCount(2)))
-        assertTrue(policy.requiresDispatch(FixedRecordCount(3)))
+        assertFalse(policy.isDue(FixedRecordCount(1)))
+        assertTrue(policy.isDue(FixedRecordCount(2)))
+        assertTrue(policy.isDue(FixedRecordCount(3)))
     }
 
     @Test
     fun `the duration policy dispatches once the oldest record has waited the max duration`() {
         val policy = DurationDispatchPolicy(maxDuration = Duration.ofSeconds(1), checkInterval = checkInterval)
 
-        assertFalse(policy.requiresDispatch(FixedOldestRecordWait(Duration.ofMillis(999))))
-        assertTrue(policy.requiresDispatch(FixedOldestRecordWait(Duration.ofSeconds(1))))
-        assertTrue(policy.requiresDispatch(FixedOldestRecordWait(Duration.ofSeconds(2))))
+        assertFalse(policy.isDue(FixedOldestRecordWait(Duration.ofMillis(999))))
+        assertTrue(policy.isDue(FixedOldestRecordWait(Duration.ofSeconds(1))))
+        assertTrue(policy.isDue(FixedOldestRecordWait(Duration.ofSeconds(2))))
     }
 
     @Test
     fun `the capacity back-pressure policy pushes back once the buffer is full`() {
         val policy = CapacityBackPressurePolicy(capacity = 2)
 
-        assertFalse(policy.requiresBackPressure(FixedRecordCount(1)))
-        assertTrue(policy.requiresBackPressure(FixedRecordCount(2)))
-        assertTrue(policy.requiresBackPressure(FixedRecordCount(3)))
+        assertFalse(policy.isFull(FixedRecordCount(1)))
+        assertTrue(policy.isFull(FixedRecordCount(2)))
+        assertTrue(policy.isFull(FixedRecordCount(3)))
     }
 
     @Test
