@@ -1,4 +1,4 @@
-package pro.vlprojects.batcher.buffer.policy
+package pro.vlprojects.batcher.dispatch.policy
 
 import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
 import java.time.Duration
