@@ -1,4 +1,4 @@
-package pro.vlprojects.batcher.buffer.dispatch
+package pro.vlprojects.batcher.buffer
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record

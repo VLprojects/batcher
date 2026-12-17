@@ -2,7 +2,7 @@ package pro.vlprojects.batcher.unit.buffer
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import pro.vlprojects.batcher.buffer.accept.CapacityBackPressurePolicy
+import pro.vlprojects.batcher.buffer.policy.CapacityBackPressurePolicy
 import pro.vlprojects.batcher.unit.TestRecord
 
 class AcceptingFallbackTests {
