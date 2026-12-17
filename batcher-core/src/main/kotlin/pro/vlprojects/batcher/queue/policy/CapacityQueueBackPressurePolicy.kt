@@ -6,7 +6,7 @@ import java.time.Duration
 public class CapacityQueueBackPressurePolicy(
     public val capacity: Int,
     override val enqueueTimeout: Duration,
-) : QueueBackPressurePolicy {
+) : QueueBackPressurePolicy<QueueUsage> {
 
     override val name: String = "capacity"
 
