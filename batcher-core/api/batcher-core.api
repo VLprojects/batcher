@@ -18,6 +18,77 @@ public abstract interface class pro/vlprojects/batcher/Record {
 	public abstract fun getPayload ()Ljava/lang/Object;
 }
 
+public final class pro/vlprojects/batcher/queue/EnqueueStatus : java/lang/Enum {
+	public static final field ENQUEUED Lpro/vlprojects/batcher/queue/EnqueueStatus;
+	public static final field QUEUE_CLOSED Lpro/vlprojects/batcher/queue/EnqueueStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lpro/vlprojects/batcher/queue/EnqueueStatus;
+	public static fun values ()[Lpro/vlprojects/batcher/queue/EnqueueStatus;
+}
+
+public abstract interface class pro/vlprojects/batcher/queue/WritingBatchQueue {
+	public abstract fun close ()V
+	public abstract fun confirm (Lpro/vlprojects/batcher/Batch;)V
+	public abstract fun enqueue (Lpro/vlprojects/batcher/Batch;)Lpro/vlprojects/batcher/queue/EnqueueStatus;
+	public abstract fun isClosed ()Z
+	public abstract fun isEmpty ()Z
+	public abstract fun open ()V
+	public abstract fun requeue (Lpro/vlprojects/batcher/Batch;)V
+	public abstract fun take (Ljava/time/Duration;)Lpro/vlprojects/batcher/Batch;
+	public abstract fun takeAll ()Ljava/util/List;
+}
+
+public final class pro/vlprojects/batcher/queue/enqueue/CapacityQueueBackPressurePolicy : pro/vlprojects/batcher/queue/enqueue/QueueBackPressurePolicy {
+	public fun <init> (ILjava/time/Duration;)V
+	public final fun getCapacity ()I
+	public fun getEnqueueTimeout ()Ljava/time/Duration;
+	public fun getName ()Ljava/lang/String;
+	public fun requiresBackPressure (Lpro/vlprojects/batcher/queue/usage/BatchCountMeasurable;)Z
+	public synthetic fun requiresBackPressure (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/queue/enqueue/QueueBackPressurePolicy {
+	public abstract fun getEnqueueTimeout ()Ljava/time/Duration;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun requiresBackPressure (Lpro/vlprojects/batcher/usage/UsageMeasurable;)Z
+}
+
+public final class pro/vlprojects/batcher/queue/fallback/EnqueueFailed : pro/vlprojects/batcher/queue/fallback/EnqueuingFallbackReason {
+	public fun <init> (Ljava/lang/Throwable;)V
+	public final fun getError ()Ljava/lang/Throwable;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/queue/fallback/EnqueuingFallback {
+	public abstract fun handle (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/queue/fallback/EnqueuingFallbackReason;)V
+}
+
+public abstract interface class pro/vlprojects/batcher/queue/fallback/EnqueuingFallbackReason {
+}
+
+public final class pro/vlprojects/batcher/queue/fallback/QueueClosed : pro/vlprojects/batcher/queue/fallback/EnqueuingFallbackReason {
+	public static final field INSTANCE Lpro/vlprojects/batcher/queue/fallback/QueueClosed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/queue/fallback/QueueOverflow : pro/vlprojects/batcher/queue/fallback/EnqueuingFallbackReason {
+	public static final field INSTANCE Lpro/vlprojects/batcher/queue/fallback/QueueOverflow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/queue/metric/QueueMeter {
+	public fun watchWritingQueue (Lkotlin/jvm/functions/Function0;)V
+}
+
+public abstract interface class pro/vlprojects/batcher/queue/usage/BatchCountMeasurable : pro/vlprojects/batcher/usage/UsageMeasurable {
+	public abstract fun countBatches ()I
+}
+
 public abstract interface class pro/vlprojects/batcher/usage/UsageMeasurable {
 }
 
