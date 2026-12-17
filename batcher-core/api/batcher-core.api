@@ -27,17 +27,17 @@ public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
 	public abstract fun pull ()Ljava/util/List;
 }
 
-public abstract interface class pro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy {
+public abstract interface class pro/vlprojects/batcher/buffer/policy/BufferAcceptancePolicy {
+	public abstract fun accepts (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isSaturated (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
 }
 
-public final class pro/vlprojects/batcher/buffer/policy/CapacityBackPressurePolicy : pro/vlprojects/batcher/buffer/policy/BufferBackPressurePolicy {
+public final class pro/vlprojects/batcher/buffer/policy/CapacityAcceptancePolicy : pro/vlprojects/batcher/buffer/policy/BufferAcceptancePolicy {
 	public fun <init> (I)V
+	public synthetic fun accepts (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
+	public fun accepts (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;)Z
 	public final fun getCapacity ()I
 	public fun getName ()Ljava/lang/String;
-	public synthetic fun isSaturated (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;)Z
-	public fun isSaturated (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
