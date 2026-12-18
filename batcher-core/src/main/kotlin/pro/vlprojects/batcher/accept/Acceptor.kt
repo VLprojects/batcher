@@ -44,10 +44,8 @@ public class Acceptor<R : Record<*>>(
         .onFailure { failure -> logFailure(backPressure, records, failure) }
         .isSuccess
 
-    private fun logFailure(backPressure: AcceptBackPressure<R>, records: Collection<R>, failure: Throwable) {
-        logger
-            .atWarn()
-            .setCause(failure)
-            .log { "Back pressure failed, [backPressure: $backPressure, records: ${records.size}]" }
-    }
+    private fun logFailure(backPressure: AcceptBackPressure<R>, records: Collection<R>, failure: Throwable) = logger
+        .atWarn()
+        .setCause(failure)
+        .log { "Back pressure failed, [backPressure: $backPressure, records: ${records.size}]" }
 }
