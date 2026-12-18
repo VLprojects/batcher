@@ -19,8 +19,8 @@ public abstract interface class pro/vlprojects/batcher/Record {
 }
 
 public final class pro/vlprojects/batcher/accept/Acceptor {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/usage/BufferUsage;Ljava/util/List;Lpro/vlprojects/batcher/accept/backpressure/AcceptBackPressure;Ljava/time/Duration;Ljava/time/Clock;)V
-	public synthetic fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/usage/BufferUsage;Ljava/util/List;Lpro/vlprojects/batcher/accept/backpressure/AcceptBackPressure;Ljava/time/Duration;Ljava/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/usage/BufferUsage;Ljava/util/List;Lpro/vlprojects/batcher/accept/backpressure/AcceptBackPressure;)V
+	public synthetic fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/usage/BufferUsage;Ljava/util/List;Lpro/vlprojects/batcher/accept/backpressure/AcceptBackPressure;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun accept (Ljava/util/Collection;)V
 	public final fun accept (Lpro/vlprojects/batcher/Record;)V
 	public final fun close ()V
