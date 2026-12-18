@@ -136,3 +136,15 @@ public abstract interface class pro/vlprojects/batcher/fallback/RecordFallback {
 	public abstract fun handle (Ljava/util/Collection;)V
 }
 
+public abstract interface class pro/vlprojects/batcher/persist/BatchPersister {
+	public abstract fun persist (Lpro/vlprojects/batcher/Batch;)V
+}
+
+public final class pro/vlprojects/batcher/persist/PersistingBatchListener : pro/vlprojects/batcher/dispatch/BatchListener {
+	public fun <init> (Lpro/vlprojects/batcher/persist/BatchPersister;Lpro/vlprojects/batcher/fallback/RecordFallback;ILjava/util/concurrent/ThreadFactory;)V
+	public fun handle (Lpro/vlprojects/batcher/Batch;)V
+	public fun start ()V
+	public fun stop ()V
+	public fun toString ()Ljava/lang/String;
+}
+
