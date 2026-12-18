@@ -22,7 +22,7 @@ class AcceptorTests {
     private val backPressure = RecordingBackPressure()
 
     @Test
-    fun `records under the limit go to the buffer`() {
+    fun `records that fit under the limit go to the buffer`() {
         val acceptor = Acceptor(buffer, listOf(limiter), backPressure)
         val records = listOf(TestRecord("first"), TestRecord("second"))
 
@@ -33,20 +33,21 @@ class AcceptorTests {
     }
 
     @Test
-    fun `the records past the limit go to the back pressure in one call`() {
+    fun `records that do not fit go to the back pressure all together`() {
         val acceptor = Acceptor(buffer, listOf(limiter), backPressure)
-        val records = listOf(TestRecord("first"), TestRecord("second"), TestRecord("third"), TestRecord("fourth"))
+        acceptor.accept(TestRecord("first"))
+        val records = listOf(TestRecord("second"), TestRecord("third"))
 
         acceptor.accept(records)
 
-        assertEquals(records.take(2), buffer.added)
-        assertEquals(listOf(records.drop(2) to limiter), backPressure.handled)
+        assertEquals(listOf(TestRecord("first")), buffer.added)
+        assertEquals(listOf(records to limiter), backPressure.handled)
     }
 
     @Test
     fun `the acceptor takes records again as soon as the buffer is freed`() {
         val acceptor = Acceptor(buffer, listOf(limiter), backPressure)
-        acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
+        acceptor.accept(listOf(TestRecord("first"), TestRecord("second")))
         buffer.added.clear()
 
         acceptor.accept(TestRecord("resumed"))
@@ -55,7 +56,7 @@ class AcceptorTests {
     }
 
     @Test
-    fun `by default the records past the limit are rejected to the caller`() {
+    fun `by default the records that do not fit are rejected to the caller`() {
         val acceptor = Acceptor(buffer, listOf(limiter))
 
         val failure = assertThrows<BufferLimitExceededException> {
@@ -63,6 +64,6 @@ class AcceptorTests {
         }
 
         assertEquals(limiter, failure.limiter)
-        assertEquals(1, failure.recordCount)
+        assertEquals(3, failure.recordCount)
     }
 }

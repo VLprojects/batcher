@@ -4,5 +4,5 @@ public interface BufferLimiter {
 
     public val name: String
 
-    public fun isExceeded(): Boolean
+    public fun isExceededBy(recordCount: Int): Boolean
 }

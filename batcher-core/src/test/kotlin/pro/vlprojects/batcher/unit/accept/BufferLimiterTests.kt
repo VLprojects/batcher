@@ -9,10 +9,17 @@ import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
 class BufferLimiterTests {
 
     @Test
-    fun `the capacity limiter is exceeded once the buffer holds its capacity`() {
-        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 2).isExceeded())
-        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 2).isExceeded())
-        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 3), capacity = 2).isExceeded())
+    fun `the capacity limiter takes records while they fit into the capacity`() {
+        val limiter = CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3)
+
+        assertFalse(limiter.isExceededBy(1))
+        assertFalse(limiter.isExceededBy(2))
+        assertTrue(limiter.isExceededBy(3))
+    }
+
+    @Test
+    fun `a full buffer exceeds the capacity limiter by a single record`() {
+        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 2).isExceededBy(1))
     }
 
     @Test

@@ -13,7 +13,7 @@ public class CapacityLimiter(
         require(capacity > 0) { "Capacity must be positive, [capacity: $capacity]" }
     }
 
-    override fun isExceeded(): Boolean = usage.countRecords() >= capacity
+    override fun isExceededBy(recordCount: Int): Boolean = usage.countRecords() + recordCount > capacity
 
     override fun toString(): String = "CapacityLimiter[capacity: $capacity]"
 }
