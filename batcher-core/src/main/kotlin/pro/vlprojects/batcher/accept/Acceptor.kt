@@ -18,27 +18,26 @@ public class Acceptor<R : Record<*>>(
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>) {
-        if (!buffer.offer(records)) {
+        val offered = buffer.offer(records)
+
+        if (!offered) {
             applyBackPressure(records)
         }
     }
 
     private fun applyBackPressure(records: Collection<R>) {
-        for (backPressure in backPressures) {
-            try {
-                backPressure.handle(records)
+        val handled = backPressures.any { backPressure -> tryHandle(backPressure, records) }
 
-                return
-            } catch (failure: Exception) {
-                logger.warn(
-                    "Back pressure failed, [backPressure: {}, records: {}]",
-                    backPressure,
-                    records.size,
-                    failure,
-                )
-            }
+        if (!handled) {
+            throw RecordsNotAcceptedException(records.size)
         }
+    }
 
-        throw RecordsNotAcceptedException(records.size)
+    private fun tryHandle(backPressure: AcceptBackPressure<R>, records: Collection<R>) = try {
+        backPressure.handle(records)
+        true
+    } catch (failure: Exception) {
+        logger.warn("Back pressure failed, [backPressure: {}, records: {}]", backPressure, records.size, failure)
+        false
     }
 }
