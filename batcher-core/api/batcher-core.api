@@ -13,6 +13,15 @@ public final class pro/vlprojects/batcher/Batch$Factory {
 	public static synthetic fun of$default (Lpro/vlprojects/batcher/Batch$Factory;Ljava/util/List;Ljava/util/UUID;ILjava/lang/Object;)Lpro/vlprojects/batcher/Batch;
 }
 
+public final class pro/vlprojects/batcher/Batcher {
+	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;)V
+	public final fun accept (Ljava/util/Collection;)V
+	public final fun accept (Lpro/vlprojects/batcher/Record;)V
+	public final fun close ()V
+	public final fun dispatch ()V
+	public final fun open ()V
+}
+
 public abstract interface class pro/vlprojects/batcher/Record {
 	public abstract fun getAcceptedAt ()Ljava/time/Instant;
 	public abstract fun getPayload ()Ljava/lang/Object;

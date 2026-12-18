@@ -1,0 +1,48 @@
+package pro.vlprojects.batcher.unit
+
+import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.accept.RecordBuffer
+
+class RecordingEventsBuffer : RecordBuffer<TestRecord> {
+
+    val events = mutableListOf<String>()
+
+    private val records = mutableListOf<TestRecord>()
+
+    override fun open() {
+        events.add("open")
+    }
+
+    override fun close() {
+        events.add("close")
+    }
+
+    override fun offer(records: Collection<TestRecord>): Boolean {
+        events.add("offer")
+        this.records.addAll(records)
+
+        return true
+    }
+
+    override fun pull(): List<Batch<TestRecord>> {
+        events.add("pull")
+
+        return takeRecords()
+    }
+
+    override fun flush(): List<Batch<TestRecord>> {
+        events.add("flush")
+
+        return takeRecords()
+    }
+
+    override fun acknowledge(batch: Batch<TestRecord>) {
+        events.add("acknowledge")
+    }
+
+    private fun takeRecords() = records
+        .takeIf(List<TestRecord>::isNotEmpty)
+        ?.let { taken -> listOf(Batch.of(taken.toList())) }
+        .also { records.clear() }
+        .orEmpty()
+}
