@@ -17,43 +17,26 @@ class BatcherTests {
 
     @Test
     fun `the batcher opens the buffer before it accepts records`() {
-        val batcher = createBatcher(ready = false)
+        val batcher = createBatcher()
 
         batcher.open()
-        batcher.accept(TestRecord("first"))
+        batcher.process(TestRecord("first"))
 
         assertEquals(listOf("open", "offer"), buffer.events)
     }
 
     @Test
     fun `records are not accepted before the batcher is open`() {
-        val batcher = createBatcher(ready = false)
+        val batcher = createBatcher()
 
-        assertThrows<IllegalStateException> { batcher.accept(TestRecord("early")) }
-    }
-
-    @Test
-    fun `the batcher dispatches the ready batches to the listeners`() {
-        val batcher = createBatcher(ready = true)
-        batcher.open()
-        batcher.accept(listOf(TestRecord("first"), TestRecord("second")))
-
-        batcher.dispatch()
-
-        assertEquals(
-            listOf(listOf(TestRecord("first"), TestRecord("second"))),
-            listener.handled.map { batch ->
-                batch.records
-            },
-        )
-        assertEquals(listOf("open", "offer", "pull", "acknowledge"), buffer.events)
+        assertThrows<IllegalStateException> { batcher.process(TestRecord("early")) }
     }
 
     @Test
     fun `closing hands the records accepted before it to the listeners and closes the buffer last`() {
-        val batcher = createBatcher(ready = false)
+        val batcher = createBatcher()
         batcher.open()
-        batcher.accept(TestRecord("first"))
+        batcher.process(TestRecord("first"))
 
         batcher.close()
 
@@ -63,16 +46,16 @@ class BatcherTests {
 
     @Test
     fun `records are not accepted once the batcher is closed`() {
-        val batcher = createBatcher(ready = false)
+        val batcher = createBatcher()
         batcher.open()
         batcher.close()
 
-        assertThrows<IllegalStateException> { batcher.accept(TestRecord("late")) }
+        assertThrows<IllegalStateException> { batcher.process(TestRecord("late")) }
     }
 
-    private fun createBatcher(ready: Boolean) = Batcher(
+    private fun createBatcher() = Batcher(
         buffer = buffer,
         acceptor = Acceptor(buffer, emptyList()),
-        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready)), listOf(listener)),
+        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener)),
     )
 }

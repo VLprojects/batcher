@@ -23,9 +23,7 @@ public class Batcher<R : Record<*>>(
         buffer.close()
     }
 
-    public fun accept(record: R): Unit = acceptor.accept(record)
+    public fun process(record: R): Unit = acceptor.accept(record)
 
-    public fun accept(records: Collection<R>): Unit = acceptor.accept(records)
-
-    public fun dispatch(): Unit = dispatcher.dispatch()
+    public fun process(records: Collection<R>): Unit = acceptor.accept(records)
 }

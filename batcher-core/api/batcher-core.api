@@ -15,11 +15,10 @@ public final class pro/vlprojects/batcher/Batch$Factory {
 
 public final class pro/vlprojects/batcher/Batcher {
 	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;)V
-	public final fun accept (Ljava/util/Collection;)V
-	public final fun accept (Lpro/vlprojects/batcher/Record;)V
 	public final fun close ()V
-	public final fun dispatch ()V
 	public final fun open ()V
+	public final fun process (Ljava/util/Collection;)V
+	public final fun process (Lpro/vlprojects/batcher/Record;)V
 }
 
 public abstract interface class pro/vlprojects/batcher/Record {
