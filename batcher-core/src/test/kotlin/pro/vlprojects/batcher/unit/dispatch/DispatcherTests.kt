@@ -1,7 +1,6 @@
 package pro.vlprojects.batcher.unit.dispatch
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
@@ -9,9 +8,6 @@ import pro.vlprojects.batcher.dispatch.BatchDispatchedListener
 import pro.vlprojects.batcher.dispatch.Dispatcher
 import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
 import pro.vlprojects.batcher.unit.TestRecord
-import java.time.Duration
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class DispatcherTests {
 
@@ -26,7 +22,7 @@ class DispatcherTests {
         val second = RecordingListener()
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener, second))
 
-        dispatcher.dispatchReady()
+        dispatcher.dispatch()
 
         assertEquals(listOf(batch), listener.handled)
         assertEquals(listOf(batch), second.handled)
@@ -38,7 +34,7 @@ class DispatcherTests {
         val policies = listOf(FixedDispatchPolicy(ready = false), FixedDispatchPolicy(ready = true))
         val dispatcher = createDispatcher(policies, listOf(listener))
 
-        dispatcher.dispatchReady()
+        dispatcher.dispatch()
 
         assertEquals(listOf(batch), listener.handled)
     }
@@ -47,7 +43,7 @@ class DispatcherTests {
     fun `nothing is pulled while no policy is ready`() {
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = false)), listOf(listener))
 
-        dispatcher.dispatchReady()
+        dispatcher.dispatch()
 
         assertEquals(0, buffer.pulls)
         assertEquals(emptyList<Any>(), listener.handled)
@@ -58,8 +54,8 @@ class DispatcherTests {
         val failing = RecordingListener(failure = IllegalStateException("queue is full"))
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener, failing))
 
-        dispatcher.dispatchReady()
-        dispatcher.dispatchReady()
+        dispatcher.dispatch()
+        dispatcher.dispatch()
 
         assertEquals(listOf(batch), buffer.unacknowledged)
         assertEquals(listOf(batch, batch), listener.handled)
@@ -69,25 +65,12 @@ class DispatcherTests {
     @Test
     fun `closing dispatches what is left without asking the policies`() {
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = false)), listOf(listener))
-        dispatcher.open()
 
         dispatcher.close()
 
         assertEquals(1, buffer.flushes)
         assertEquals(listOf(batch), listener.handled)
         assertEquals(emptyList<Any>(), buffer.unacknowledged)
-    }
-
-    @Test
-    fun `an open dispatcher checks the policies on schedule`() {
-        val dispatched = CountDownLatch(1)
-        val listeners = listOf(BatchDispatchedListener<TestRecord> { dispatched.countDown() })
-        val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listeners, Duration.ofMillis(10))
-
-        dispatcher.open()
-
-        assertTrue(dispatched.await(5, TimeUnit.SECONDS))
-        dispatcher.close()
     }
 
     @Test
@@ -99,14 +82,28 @@ class DispatcherTests {
     }
 
     @Test
-    fun `the check interval must be positive`() {
-        assertThrows<IllegalArgumentException> {
-            Dispatcher(buffer, emptyList(), listOf(listener), Duration.ZERO)
-        }
+    fun `nothing is dispatched before the dispatcher is open`() {
+        val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
+
+        dispatcher.dispatch()
+
+        assertEquals(0, buffer.pulls)
+    }
+
+    @Test
+    fun `nothing is dispatched once the dispatcher is closed`() {
+        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
+        dispatcher.close()
+        listener.handled.clear()
+
+        dispatcher.dispatch()
+
+        assertEquals(0, buffer.pulls)
+        assertEquals(emptyList<Any>(), listener.handled)
     }
 
     private fun createDispatcher(
         policies: List<DispatchPolicy>,
         listeners: List<BatchDispatchedListener<TestRecord>>,
-    ) = Dispatcher(buffer, policies, listeners, Duration.ofHours(1))
+    ) = Dispatcher(buffer, policies, listeners).apply { open() }
 }

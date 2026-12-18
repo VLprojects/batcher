@@ -6,6 +6,8 @@ internal enum class DispatcherStatus {
     CLOSED,
     ;
 
+    fun isDispatching() = this == DISPATCHING
+
     fun allows(next: DispatcherStatus) = next in TRANSITIONS.getValue(this)
 
     fun transit(to: DispatcherStatus): DispatcherStatus {

@@ -5,62 +5,39 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.RecordBuffer
 import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
-import java.time.Duration
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 public class Dispatcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val policies: List<DispatchPolicy>,
     private val listeners: List<BatchDispatchedListener<R>>,
-    private val checkInterval: Duration,
 ) {
 
     private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
 
-    // Daemon: what is left at shutdown goes out in close, on the thread that closes.
-    private val scheduler = Executors.newSingleThreadScheduledExecutor { task ->
-        Thread(task, "batch-dispatcher").apply { isDaemon = true }
-    }
+    // One dispatch at a time: a scheduled one must not race the flush in close for the same records.
+    private val lock = ReentrantLock()
 
     private var status = DispatcherStatus.PENDING
 
-    init {
-        require(checkInterval.isPositive) { "Check interval must be positive, [checkInterval: $checkInterval]" }
-    }
+    public fun open(): Unit = lock.withLock { status = status.transit(to = DispatcherStatus.DISPATCHING) }
 
-    public fun open() {
-        status = status.transit(to = DispatcherStatus.DISPATCHING)
-        val delay = checkInterval.toNanos()
-        scheduler.scheduleWithFixedDelay(::dispatchOnSchedule, delay, delay, TimeUnit.NANOSECONDS)
-    }
-
-    public fun close() {
+    public fun close(): Unit = lock.withLock {
         status = status.transit(to = DispatcherStatus.CLOSED)
-        // Waits for the dispatch in progress: the flush must not race it for the same records.
-        scheduler.close()
-        buffer.flush().forEach(::dispatch)
+        buffer.flush().forEach(::dispatchBatch)
     }
 
-    internal fun dispatchReady() {
-        val ready = policies.any(DispatchPolicy::isReady)
+    // A schedule may still call this before open or after close: there is nothing to do then.
+    public fun dispatch(): Unit = lock.withLock {
+        val ready = status.isDispatching() && policies.any(DispatchPolicy::isReady)
 
         if (ready) {
-            buffer.pull().forEach(::dispatch)
+            buffer.pull().forEach(::dispatchBatch)
         }
     }
 
-    // A throw would cancel every later run of the schedule.
-    private fun dispatchOnSchedule() {
-        runCatching(::dispatchReady).onFailure(::logScheduleFailure)
-    }
-
-    private fun logScheduleFailure(failure: Throwable) = logger
-        .atError()
-        .setCause(failure)
-        .log { "Scheduled dispatch failed" }
-
-    private fun dispatch(batch: Batch<R>) {
+    private fun dispatchBatch(batch: Batch<R>) {
         val delivered = listeners.all { listener -> deliver(listener, batch) }
 
         if (delivered) {
