@@ -6,6 +6,8 @@ import java.time.Duration
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 public class DispatchScheduler(
     private val interval: Duration,
@@ -16,23 +18,24 @@ public class DispatchScheduler(
 
     private val executor = Executors.newSingleThreadScheduledExecutor(threadFactory)
 
+    // Start and stop come from different threads: the lifecycle starts on one and shuts down on another.
+    private val lock = ReentrantLock()
+
     private var status = LifecycleStatus.PENDING
 
     init {
         require(interval.isPositive) { "Interval must be positive, [interval: $interval]" }
     }
 
-    @Synchronized
-    public fun start(dispatch: () -> Unit) {
+    public fun start(dispatch: () -> Unit): Unit = lock.withLock {
         status = status.transit(to = LifecycleStatus.PROCESSING)
         val task = Runnable { dispatchSafely(dispatch) }
         val delay = interval.toNanos()
         executor.scheduleWithFixedDelay(task, delay, delay, TimeUnit.NANOSECONDS)
     }
 
-    // Waits for the dispatch in progress.
-    @Synchronized
-    public fun stop() {
+    // Waits for the dispatch in progress, which never takes this lock.
+    public fun stop(): Unit = lock.withLock {
         status = status.transit(to = LifecycleStatus.STOPPED)
         executor.close()
     }
