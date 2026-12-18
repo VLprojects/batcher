@@ -3,6 +3,9 @@ package pro.vlprojects.batcher.accept
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 
 public class Acceptor<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
@@ -11,17 +14,28 @@ public class Acceptor<R : Record<*>>(
 
     private val logger = LoggerFactory.getLogger(Acceptor::class.java)
 
-    public fun open(): Unit = buffer.open()
+    // Accepts hold the read lock: close waits for those in progress, so no record reaches the buffer after it.
+    private val lock = ReentrantReadWriteLock()
 
-    public fun close(): Unit = buffer.close()
+    private var status = AcceptorStatus.PENDING
+
+    public fun open(): Unit = lock.write { status = status.transit(to = AcceptorStatus.ACCEPTING) }
+
+    public fun close(): Unit = lock.write { status = status.transit(to = AcceptorStatus.CLOSED) }
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>) {
-        val offered = buffer.offer(records)
+        lock.read {
+            check(status.isAccepting()) {
+                "Acceptor is not accepting records, [status: $status, records: ${records.size}]"
+            }
 
-        if (!offered) {
-            pushBack(records)
+            val offered = buffer.offer(records)
+
+            if (!offered) {
+                pushBack(records)
+            }
         }
     }
 
