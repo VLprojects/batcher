@@ -19,14 +19,16 @@ public class Acceptor<R : Record<*>>(
 
     private var status = AcceptorStatus.PENDING
 
-    public fun start(): Unit = lock.write { status = status.transit(to = AcceptorStatus.ACCEPTING) }
+    public fun start(): Unit = lock.write { status = status.transit(to = AcceptorStatus.PROCESSING) }
 
     public fun stop(): Unit = lock.write { status = status.transit(to = AcceptorStatus.STOPPED) }
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>): Unit = lock.read {
-        check(status.isAccepting()) { "Acceptor is not accepting records, [status: $status, records: ${records.size}]" }
+        check(status.isProcessing()) {
+            "Acceptor is not accepting records, [status: $status, records: ${records.size}]"
+        }
 
         val offered = buffer.offer(records)
 

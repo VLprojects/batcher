@@ -2,11 +2,11 @@ package pro.vlprojects.batcher.accept
 
 internal enum class AcceptorStatus {
     PENDING,
-    ACCEPTING,
+    PROCESSING,
     STOPPED,
     ;
 
-    fun isAccepting() = this == ACCEPTING
+    fun isProcessing() = this == PROCESSING
 
     fun allows(next: AcceptorStatus) = next in TRANSITIONS.getValue(this)
 
@@ -18,8 +18,8 @@ internal enum class AcceptorStatus {
 
     private companion object {
         private val TRANSITIONS = mapOf(
-            PENDING to setOf(ACCEPTING, STOPPED),
-            ACCEPTING to setOf(STOPPED),
+            PENDING to setOf(PROCESSING, STOPPED),
+            PROCESSING to setOf(STOPPED),
             STOPPED to emptySet(),
         )
     }
