@@ -1,8 +1,12 @@
 package pro.vlprojects.batcher.accept.limiter
 
-public interface BufferLimiter {
+import pro.vlprojects.batcher.Record
+
+public interface BufferLimiter<in R : Record<*>> {
 
     public val name: String
 
-    public fun isExceededBy(recordCount: Int): Boolean
+    public fun isExceeded(): Boolean
+
+    public fun hasCapacityFor(records: Collection<R>): Boolean
 }

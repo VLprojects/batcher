@@ -6,9 +6,9 @@ import pro.vlprojects.batcher.unit.TestRecord
 
 class RecordingBackPressure : AcceptBackPressure<TestRecord> {
 
-    val handled = mutableListOf<Pair<List<TestRecord>, BufferLimiter>>()
+    val handled = mutableListOf<Pair<List<TestRecord>, BufferLimiter<*>>>()
 
-    override fun handle(records: Collection<TestRecord>, limiter: BufferLimiter) {
+    override fun handle(records: Collection<TestRecord>, limiter: BufferLimiter<*>) {
         handled.add(records.toList() to limiter)
     }
 }

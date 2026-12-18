@@ -8,7 +8,7 @@ public data object DiscardBackPressure : AcceptBackPressure<Record<*>> {
 
     private val logger = LoggerFactory.getLogger(DiscardBackPressure::class.java)
 
-    override fun handle(records: Collection<Record<*>>, limiter: BufferLimiter) {
+    override fun handle(records: Collection<Record<*>>, limiter: BufferLimiter<*>) {
         logger.warn(
             "Buffer limit is exceeded, records are discarded, [limiter: {}, records: {}]",
             limiter.name,

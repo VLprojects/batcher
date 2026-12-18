@@ -5,21 +5,22 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
+import pro.vlprojects.batcher.unit.TestRecord
 
 class BufferLimiterTests {
 
-    @Test
-    fun `the capacity limiter takes records while they fit into the capacity`() {
-        val limiter = CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3)
+    private val records = listOf(TestRecord("first"), TestRecord("second"))
 
-        assertFalse(limiter.isExceededBy(1))
-        assertFalse(limiter.isExceededBy(2))
-        assertTrue(limiter.isExceededBy(3))
+    @Test
+    fun `the capacity limiter has capacity for records that fit into it`() {
+        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3).hasCapacityFor(records))
+        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 3).hasCapacityFor(records))
     }
 
     @Test
-    fun `a full buffer exceeds the capacity limiter by a single record`() {
-        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 2).isExceededBy(1))
+    fun `the capacity limiter is exceeded only past its capacity`() {
+        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 2).isExceeded())
+        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 3), capacity = 2).isExceeded())
     }
 
     @Test
