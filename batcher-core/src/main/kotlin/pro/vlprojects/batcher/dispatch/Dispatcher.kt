@@ -51,10 +51,10 @@ public class Dispatcher<R : Record<*>>(
 
     private fun deliver(listener: BatchListener<R>, batch: Batch<R>) = listener
         .runCatching { handle(batch) }
-        .onFailure { failure -> logListenerFailure(listener, batch, failure) }
+        .onFailure { failure -> logFailure(listener, batch, failure) }
         .isSuccess
 
-    private fun logListenerFailure(listener: BatchListener<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logFailure(listener: BatchListener<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
         .log { "Batch dispatch failed, [listener: $listener, batch: $batch]" }
