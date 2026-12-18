@@ -8,7 +8,6 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
 
 public class DispatchScheduler(
-    private val dispatcher: Dispatcher<*>,
     private val interval: Duration,
     threadFactory: ThreadFactory,
 ) {
@@ -24,13 +23,14 @@ public class DispatchScheduler(
     }
 
     @Synchronized
-    public fun start() {
+    public fun start(dispatch: () -> Unit) {
         status = status.transit(to = LifecycleStatus.PROCESSING)
+        val task = Runnable { dispatchSafely(dispatch) }
         val delay = interval.toNanos()
-        executor.scheduleWithFixedDelay(::dispatch, delay, delay, TimeUnit.NANOSECONDS)
+        executor.scheduleWithFixedDelay(task, delay, delay, TimeUnit.NANOSECONDS)
     }
 
-    // Waits for the dispatch in progress: the dispatcher stops with no scheduled run left.
+    // Waits for the dispatch in progress.
     @Synchronized
     public fun stop() {
         status = status.transit(to = LifecycleStatus.STOPPED)
@@ -38,8 +38,8 @@ public class DispatchScheduler(
     }
 
     // A throw would cancel every later run of the schedule.
-    private fun dispatch() {
-        runCatching(dispatcher::dispatch).onFailure(::logFailure)
+    private fun dispatchSafely(dispatch: () -> Unit) {
+        runCatching(dispatch).onFailure(::logFailure)
     }
 
     private fun logFailure(failure: Throwable) = logger

@@ -6,10 +6,8 @@ import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Batcher
 import pro.vlprojects.batcher.accept.Acceptor
-import pro.vlprojects.batcher.dispatch.DispatchScheduler
 import pro.vlprojects.batcher.dispatch.Dispatcher
 import pro.vlprojects.batcher.unit.dispatch.FixedDispatchPolicy
-import java.time.Duration
 
 class BatcherTests {
 
@@ -20,8 +18,7 @@ class BatcherTests {
     private val batcher = Batcher(
         buffer = buffer,
         acceptor = Acceptor(buffer, emptyList()),
-        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener)),
-        dispatchScheduler = null,
+        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener), scheduler = null),
         listeners = listOf(listener),
     )
 
@@ -67,29 +64,5 @@ class BatcherTests {
         batcher.stop()
 
         assertThrows<IllegalStateException> { batcher.process(TestRecord("late")) }
-    }
-
-    @Test
-    fun `a started batcher dispatches on schedule and stops the schedule before the dispatcher`() {
-        val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
-        val threadFactory = Thread
-            .ofPlatform()
-            .daemon()
-            .name("test-dispatch")
-            .factory()
-        val scheduled = Batcher(
-            buffer = buffer,
-            acceptor = Acceptor(buffer, emptyList()),
-            dispatcher = dispatcher,
-            dispatchScheduler = DispatchScheduler(dispatcher, Duration.ofMillis(5), threadFactory),
-            listeners = listOf(listener),
-        )
-        scheduled.start()
-
-        scheduled.process(TestRecord("first"))
-
-        awaitUntil { listener.handled.isNotEmpty() }
-        scheduled.stop()
-        assertEquals(listOf(listOf(TestRecord("first"))), listener.handled.map(Batch<TestRecord>::records))
     }
 }

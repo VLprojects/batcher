@@ -5,9 +5,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.dispatch.BatchListener
+import pro.vlprojects.batcher.dispatch.DispatchScheduler
 import pro.vlprojects.batcher.dispatch.Dispatcher
 import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
 import pro.vlprojects.batcher.unit.TestRecord
+import pro.vlprojects.batcher.unit.awaitUntil
+import java.time.Duration
 
 class DispatcherTests {
 
@@ -83,7 +86,8 @@ class DispatcherTests {
 
     @Test
     fun `nothing is dispatched before the dispatcher is started`() {
-        val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
+        val dispatcher =
+            Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener), scheduler = null)
 
         dispatcher.dispatch()
 
@@ -102,8 +106,21 @@ class DispatcherTests {
         assertEquals(emptyList<Any>(), listener.handled)
     }
 
+    @Test
+    fun `a dispatcher with a scheduler dispatches on its own and stops the schedule before the flush`() {
+        val scheduler = DispatchScheduler(Duration.ofMillis(5), testThreadFactory())
+        val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener), scheduler)
+
+        dispatcher.start()
+
+        awaitUntil { listener.handled.isNotEmpty() }
+        dispatcher.stop()
+        assertEquals(listOf(batch), listener.handled)
+        assertEquals(1, buffer.flushes)
+    }
+
     private fun createDispatcher(
         policies: List<DispatchPolicy>,
         listeners: List<BatchListener<TestRecord>>,
-    ) = Dispatcher(buffer, policies, listeners).apply { start() }
+    ) = Dispatcher(buffer, policies, listeners, scheduler = null).apply { start() }
 }

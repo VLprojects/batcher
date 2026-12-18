@@ -13,6 +13,8 @@ public class Dispatcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val policies: List<DispatchPolicy>,
     private val listeners: List<BatchListener<R>>,
+    // Null when the caller schedules the dispatch itself.
+    private val scheduler: DispatchScheduler?,
 ) {
 
     private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
@@ -22,11 +24,18 @@ public class Dispatcher<R : Record<*>>(
 
     private var status = LifecycleStatus.PENDING
 
-    public fun start(): Unit = lock.withLock { status = status.transit(to = LifecycleStatus.PROCESSING) }
+    public fun start() {
+        lock.withLock { status = status.transit(to = LifecycleStatus.PROCESSING) }
+        scheduler?.start(::dispatch)
+    }
 
-    public fun stop(): Unit = lock.withLock {
-        status = status.transit(to = LifecycleStatus.STOPPED)
-        buffer.flush().forEach(::broadcast)
+    // The scheduler stops outside the lock: it waits for the dispatch in progress, which holds the lock.
+    public fun stop() {
+        scheduler?.stop()
+        lock.withLock {
+            status = status.transit(to = LifecycleStatus.STOPPED)
+            buffer.flush().forEach(::broadcast)
+        }
     }
 
     // A schedule may still call this before start or after stop: there is nothing to do then.
