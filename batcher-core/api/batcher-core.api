@@ -64,7 +64,7 @@ public abstract interface class pro/vlprojects/batcher/accept/limiter/BufferLimi
 	public abstract fun isExceeded ()Z
 }
 
-public final class pro/vlprojects/batcher/accept/limiter/CapacityLimiter : pro/vlprojects/batcher/accept/limiter/BufferLimiter {
+public final class pro/vlprojects/batcher/accept/limiter/RecordCountCapacityLimiter : pro/vlprojects/batcher/accept/limiter/BufferLimiter {
 	public fun <init> (Lpro/vlprojects/batcher/accept/usage/RecordCountUsage;I)V
 	public fun admits (Ljava/util/Collection;)Z
 	public final fun getCapacity ()I
