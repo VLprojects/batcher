@@ -17,7 +17,7 @@ class RecordingBuffer(
 
     var stops = 0
 
-    private val limiter = RecordCountCapacityLimiter(this, capacity)
+    private val limiter = RecordCountCapacityLimiter(capacity)
 
     override fun start() {
         starts++
@@ -28,7 +28,7 @@ class RecordingBuffer(
     }
 
     override fun offer(records: Collection<TestRecord>) = limiter
-        .admits(records)
+        .admits(this, records)
         .also { admitted -> if (admitted) added.addAll(records) }
 
     override fun pull() = emptyList<Batch<TestRecord>>()

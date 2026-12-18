@@ -4,9 +4,8 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 
 public class RecordCountCapacityLimiter(
-    private val usage: RecordCountUsage,
     public val capacity: Int,
-) : BufferLimiter<Record<*>> {
+) : BufferLimiter<Record<*>, RecordCountUsage> {
 
     override val name: String = "record-count-capacity"
 
@@ -14,9 +13,9 @@ public class RecordCountCapacityLimiter(
         require(capacity > 0) { "Capacity must be positive, [capacity: $capacity]" }
     }
 
-    override fun isExceeded(): Boolean = usage.countRecords() > capacity
+    override fun isExceeded(usage: RecordCountUsage): Boolean = usage.countRecords() > capacity
 
-    override fun admits(records: Collection<Record<*>>): Boolean =
+    override fun admits(usage: RecordCountUsage, records: Collection<Record<*>>): Boolean =
         usage.countRecords() + records.size <= capacity
 
     override fun toString(): String = "RecordCountCapacityLimiter[capacity: $capacity]"

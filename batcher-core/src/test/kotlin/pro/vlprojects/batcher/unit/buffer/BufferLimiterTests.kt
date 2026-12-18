@@ -13,18 +13,18 @@ class BufferLimiterTests {
 
     @Test
     fun `the record count capacity limiter admits records that fit into its capacity`() {
-        assertTrue(RecordCountCapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3).admits(records))
-        assertFalse(RecordCountCapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 3).admits(records))
+        assertTrue(RecordCountCapacityLimiter(capacity = 3).admits(FixedBufferUsage(recordCount = 1), records))
+        assertFalse(RecordCountCapacityLimiter(capacity = 3).admits(FixedBufferUsage(recordCount = 2), records))
     }
 
     @Test
     fun `the record count capacity limiter is exceeded only past its capacity`() {
-        assertFalse(RecordCountCapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 2).isExceeded())
-        assertTrue(RecordCountCapacityLimiter(FixedBufferUsage(recordCount = 3), capacity = 2).isExceeded())
+        assertFalse(RecordCountCapacityLimiter(capacity = 2).isExceeded(FixedBufferUsage(recordCount = 2)))
+        assertTrue(RecordCountCapacityLimiter(capacity = 2).isExceeded(FixedBufferUsage(recordCount = 3)))
     }
 
     @Test
     fun `a buffer capacity must be positive`() {
-        assertThrows<IllegalArgumentException> { RecordCountCapacityLimiter(FixedBufferUsage(), capacity = 0) }
+        assertThrows<IllegalArgumentException> { RecordCountCapacityLimiter(capacity = 0) }
     }
 }
