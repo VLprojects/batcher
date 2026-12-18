@@ -59,16 +59,16 @@ public final class pro/vlprojects/batcher/accept/backpressure/FallbackBackPressu
 }
 
 public abstract interface class pro/vlprojects/batcher/accept/limiter/BufferLimiter {
+	public abstract fun allows (Ljava/util/Collection;)Z
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun hasCapacityFor (Ljava/util/Collection;)Z
 	public abstract fun isExceeded ()Z
 }
 
 public final class pro/vlprojects/batcher/accept/limiter/CapacityLimiter : pro/vlprojects/batcher/accept/limiter/BufferLimiter {
 	public fun <init> (Lpro/vlprojects/batcher/accept/usage/RecordCountUsage;I)V
+	public fun allows (Ljava/util/Collection;)Z
 	public final fun getCapacity ()I
 	public fun getName ()Ljava/lang/String;
-	public fun hasCapacityFor (Ljava/util/Collection;)Z
 	public fun isExceeded ()Z
 	public fun toString ()Ljava/lang/String;
 }

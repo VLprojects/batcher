@@ -13,8 +13,8 @@ class BufferLimiterTests {
 
     @Test
     fun `the capacity limiter has capacity for records that fit into it`() {
-        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3).hasCapacityFor(records))
-        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 3).hasCapacityFor(records))
+        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3).allows(records))
+        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 3).allows(records))
     }
 
     @Test
