@@ -26,9 +26,8 @@ public class Acceptor<R : Record<*>>(
         else -> applyBackPressure(records)
     }
 
-    private fun hasBufferCapacityFor(records: Collection<R>) = limiters.all { limiter ->
-        limiter.hasCapacityFor(records)
-    }
+    private fun hasBufferCapacityFor(records: Collection<R>) = limiters
+        .all { limiter -> limiter.hasCapacityFor(records) }
 
     private fun applyBackPressure(records: Collection<R>) = backPressures
         .firstOrNull { backPressure -> backPressure.isApplicable(records) }
