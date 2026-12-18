@@ -18,7 +18,7 @@ class AcceptorTests {
 
     @Test
     fun `records the buffer has capacity for go to the buffer`() {
-        val acceptor = openAcceptor(listOf(backPressure))
+        val acceptor = startAcceptor(listOf(backPressure))
         val records = listOf(TestRecord("first"), TestRecord("second"))
 
         acceptor.accept(records)
@@ -29,7 +29,7 @@ class AcceptorTests {
 
     @Test
     fun `records the buffer has no capacity for go to the back pressure all together`() {
-        val acceptor = openAcceptor(listOf(backPressure))
+        val acceptor = startAcceptor(listOf(backPressure))
         acceptor.accept(TestRecord("first"))
         val records = listOf(TestRecord("second"), TestRecord("third"))
 
@@ -41,7 +41,7 @@ class AcceptorTests {
 
     @Test
     fun `the acceptor takes records again as soon as the buffer is freed`() {
-        val acceptor = openAcceptor(listOf(backPressure))
+        val acceptor = startAcceptor(listOf(backPressure))
         acceptor.accept(listOf(TestRecord("first"), TestRecord("second")))
         buffer.added.clear()
 
@@ -53,7 +53,7 @@ class AcceptorTests {
     @Test
     fun `a failed back pressure passes the records on to the next one`() {
         val failed = RecordingBackPressure(failure = IllegalStateException("fallback is down"))
-        val acceptor = openAcceptor(listOf(failed, backPressure))
+        val acceptor = startAcceptor(listOf(failed, backPressure))
 
         acceptor.accept(overflow)
 
@@ -63,7 +63,7 @@ class AcceptorTests {
 
     @Test
     fun `records no back pressure takes are not accepted`() {
-        val acceptor = openAcceptor(listOf(RecordingBackPressure(failure = IllegalStateException("fallback is down"))))
+        val acceptor = startAcceptor(listOf(RecordingBackPressure(failure = IllegalStateException("fallback is down"))))
 
         val rejection = assertThrows<AcceptanceFailedException> { acceptor.accept(overflow) }
 
@@ -72,13 +72,13 @@ class AcceptorTests {
 
     @Test
     fun `without back pressures the records the buffer has no capacity for are not accepted`() {
-        val acceptor = openAcceptor(emptyList())
+        val acceptor = startAcceptor(emptyList())
 
         assertThrows<AcceptanceFailedException> { acceptor.accept(overflow) }
     }
 
     @Test
-    fun `records are not accepted before the acceptor is open`() {
+    fun `records are not accepted before the acceptor is started`() {
         val acceptor = Acceptor(buffer, listOf(backPressure))
 
         assertThrows<IllegalStateException> { acceptor.accept(TestRecord("early")) }
@@ -86,9 +86,9 @@ class AcceptorTests {
     }
 
     @Test
-    fun `records are not accepted once the acceptor is closed`() {
-        val acceptor = openAcceptor(listOf(backPressure))
-        acceptor.close()
+    fun `records are not accepted once the acceptor is stopped`() {
+        val acceptor = startAcceptor(listOf(backPressure))
+        acceptor.stop()
 
         assertThrows<IllegalStateException> { acceptor.accept(TestRecord("late")) }
         assertEquals(emptyList<Any>(), buffer.added)
@@ -96,22 +96,22 @@ class AcceptorTests {
     }
 
     @Test
-    fun `a closed acceptor cannot be opened again`() {
-        val acceptor = openAcceptor(listOf(backPressure))
-        acceptor.close()
+    fun `a stopped acceptor cannot be started again`() {
+        val acceptor = startAcceptor(listOf(backPressure))
+        acceptor.stop()
 
-        assertThrows<IllegalStateException> { acceptor.open() }
+        assertThrows<IllegalStateException> { acceptor.start() }
     }
 
     @Test
-    fun `the acceptor leaves the buffer open and closed as it is`() {
-        val acceptor = openAcceptor(listOf(backPressure))
-        acceptor.close()
+    fun `the acceptor neither starts nor stops the buffer`() {
+        val acceptor = startAcceptor(listOf(backPressure))
+        acceptor.stop()
 
-        assertEquals(0, buffer.openings)
-        assertEquals(0, buffer.closings)
+        assertEquals(0, buffer.starts)
+        assertEquals(0, buffer.stops)
     }
 
-    private fun openAcceptor(backPressures: List<AcceptBackPressure<TestRecord>>) = Acceptor(buffer, backPressures)
-        .apply { open() }
+    private fun startAcceptor(backPressures: List<AcceptBackPressure<TestRecord>>) = Acceptor(buffer, backPressures)
+        .apply { start() }
 }

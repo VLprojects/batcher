@@ -13,18 +13,18 @@ class RecordingBuffer(
 
     val added = mutableListOf<TestRecord>()
 
-    var openings = 0
+    var starts = 0
 
-    var closings = 0
+    var stops = 0
 
     private val limiter = RecordCountCapacityLimiter(this, capacity)
 
-    override fun open() {
-        openings++
+    override fun start() {
+        starts++
     }
 
-    override fun close() {
-        closings++
+    override fun stop() {
+        stops++
     }
 
     override fun offer(records: Collection<TestRecord>) = limiter

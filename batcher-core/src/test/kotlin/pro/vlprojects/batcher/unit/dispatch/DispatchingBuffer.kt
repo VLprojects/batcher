@@ -15,9 +15,9 @@ class DispatchingBuffer(
 
     var flushes = 0
 
-    override fun open() {}
+    override fun start() {}
 
-    override fun close() {}
+    override fun stop() {}
 
     override fun offer(records: Collection<TestRecord>) = false
 
