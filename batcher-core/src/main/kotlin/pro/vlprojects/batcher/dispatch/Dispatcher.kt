@@ -11,7 +11,7 @@ import kotlin.concurrent.withLock
 public class Dispatcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val policies: List<DispatchPolicy>,
-    private val listeners: List<BatchDispatchedListener<R>>,
+    private val listeners: List<BatchListener<R>>,
 ) {
 
     private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
@@ -51,12 +51,12 @@ public class Dispatcher<R : Record<*>>(
         }
     }
 
-    private fun invokeListener(listener: BatchDispatchedListener<R>, batch: Batch<R>) = listener
+    private fun invokeListener(listener: BatchListener<R>, batch: Batch<R>) = listener
         .runCatching { handle(batch) }
         .onFailure { failure -> logListenerFailure(listener, batch, failure) }
         .isSuccess
 
-    private fun logListenerFailure(listener: BatchDispatchedListener<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logListenerFailure(listener: BatchListener<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
         .log { "Batch dispatch failed, [listener: $listener, batch: $batch]" }
