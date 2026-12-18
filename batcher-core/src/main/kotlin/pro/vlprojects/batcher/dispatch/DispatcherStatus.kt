@@ -6,7 +6,7 @@ internal enum class DispatcherStatus {
     CLOSED,
     ;
 
-    fun isProcessing() = this == PROCESSING
+    fun isNotProcessing() = this != PROCESSING
 
     fun allows(next: DispatcherStatus) = next in TRANSITIONS.getValue(this)
 

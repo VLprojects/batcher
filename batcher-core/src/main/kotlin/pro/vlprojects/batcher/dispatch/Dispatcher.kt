@@ -30,7 +30,7 @@ public class Dispatcher<R : Record<*>>(
 
     // A schedule may still call this before open or after close: there is nothing to do then.
     public fun dispatch(): Unit = lock.withLock {
-        if (!status.isProcessing()) {
+        if (status.isNotProcessing()) {
             return
         }
 
