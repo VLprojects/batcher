@@ -20,8 +20,8 @@ class RecordingBuffer(
     override fun close() {}
 
     override fun offer(records: Collection<TestRecord>) = limiter
-        .allows(records)
-        .also { allowed -> if (allowed) added.addAll(records) }
+        .admits(records)
+        .also { admitted -> if (admitted) added.addAll(records) }
 
     override fun pull() = emptyList<Batch<TestRecord>>()
 

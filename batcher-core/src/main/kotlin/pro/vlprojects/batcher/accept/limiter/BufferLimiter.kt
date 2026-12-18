@@ -8,5 +8,5 @@ public interface BufferLimiter<in R : Record<*>> {
 
     public fun isExceeded(): Boolean
 
-    public fun allows(records: Collection<R>): Boolean
+    public fun admits(records: Collection<R>): Boolean
 }

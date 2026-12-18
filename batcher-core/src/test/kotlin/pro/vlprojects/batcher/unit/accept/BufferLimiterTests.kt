@@ -12,9 +12,9 @@ class BufferLimiterTests {
     private val records = listOf(TestRecord("first"), TestRecord("second"))
 
     @Test
-    fun `the capacity limiter allows records that fit into its capacity`() {
-        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3).allows(records))
-        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 3).allows(records))
+    fun `the capacity limiter admits records that fit into its capacity`() {
+        assertTrue(CapacityLimiter(FixedBufferUsage(recordCount = 1), capacity = 3).admits(records))
+        assertFalse(CapacityLimiter(FixedBufferUsage(recordCount = 2), capacity = 3).admits(records))
     }
 
     @Test

@@ -16,7 +16,7 @@ public class CapacityLimiter(
 
     override fun isExceeded(): Boolean = usage.countRecords() > capacity
 
-    override fun allows(records: Collection<Record<*>>): Boolean =
+    override fun admits(records: Collection<Record<*>>): Boolean =
         usage.countRecords() + records.size <= capacity
 
     override fun toString(): String = "CapacityLimiter[capacity: $capacity]"
