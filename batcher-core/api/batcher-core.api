@@ -36,13 +36,13 @@ public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
 	public abstract fun pull ()Ljava/util/List;
 }
 
-public abstract interface class pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
-	public abstract fun handle (Ljava/util/Collection;)V
-}
-
-public final class pro/vlprojects/batcher/accept/backpressure/BufferLimitExceededException : java/lang/RuntimeException {
+public final class pro/vlprojects/batcher/accept/RecordsNotAcceptedException : java/lang/RuntimeException {
 	public fun <init> (I)V
 	public final fun getRecordCount ()I
+}
+
+public abstract interface class pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
+	public abstract fun handle (Ljava/util/Collection;)V
 }
 
 public final class pro/vlprojects/batcher/accept/backpressure/DiscardBackPressure : pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {

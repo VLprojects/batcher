@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.Acceptor
-import pro.vlprojects.batcher.accept.backpressure.BufferLimitExceededException
+import pro.vlprojects.batcher.accept.RecordsNotAcceptedException
 import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
 import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
@@ -79,7 +79,7 @@ class AcceptorTests {
     }
 
     @Test
-    fun `records no back pressure takes are rejected to the caller with every failure`() {
+    fun `records no back pressure takes are not accepted`() {
         val failure = IllegalStateException("fallback is down")
         val acceptor = Acceptor(
             buffer,
@@ -87,19 +87,18 @@ class AcceptorTests {
             listOf(RecordingBackPressure(failure = failure)),
         )
 
-        val rejection = assertThrows<BufferLimitExceededException> {
+        val rejection = assertThrows<RecordsNotAcceptedException> {
             acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
         }
 
         assertEquals(3, rejection.recordCount)
-        assertEquals(listOf(failure), rejection.suppressed.toList())
     }
 
     @Test
-    fun `without back pressures the records that do not fit are rejected to the caller`() {
+    fun `without back pressures the records that do not fit are not accepted`() {
         val acceptor = Acceptor(buffer, listOf(limiter), emptyList())
 
-        assertThrows<BufferLimitExceededException> {
+        assertThrows<RecordsNotAcceptedException> {
             acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
         }
     }

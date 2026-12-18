@@ -1,8 +1,8 @@
 package pro.vlprojects.batcher.accept
 
+import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
-import pro.vlprojects.batcher.accept.backpressure.BufferLimitExceededException
 import pro.vlprojects.batcher.accept.limiter.BufferLimiter
 
 // Limits are soft: callers on other threads may each pass the check and overshoot by their records.
@@ -12,6 +12,8 @@ public class Acceptor<R : Record<*>>(
     private val backPressures: List<AcceptBackPressure<R>>,
 ) {
 
+    private val logger = LoggerFactory.getLogger(Acceptor::class.java)
+
     public fun open(): Unit = buffer.open()
 
     public fun close(): Unit = buffer.close()
@@ -19,26 +21,28 @@ public class Acceptor<R : Record<*>>(
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>): Unit = when {
-        hasBufferCapacityFor(records) -> buffer.add(records)
+        isAcceptable(records) -> buffer.add(records)
         else -> applyBackPressure(records)
     }
 
-    private fun hasBufferCapacityFor(records: Collection<R>) = limiters
-        .all { limiter -> limiter.hasCapacityFor(records) }
+    private fun isAcceptable(records: Collection<R>) = limiters.all { limiter -> limiter.hasCapacityFor(records) }
 
     private fun applyBackPressure(records: Collection<R>) {
-        val failures = mutableListOf<Exception>()
-
         for (backPressure in backPressures) {
             try {
                 backPressure.handle(records)
 
                 return
             } catch (failure: Exception) {
-                failures.add(failure)
+                logger.warn(
+                    "Back pressure failed, [backPressure: {}, records: {}]",
+                    backPressure,
+                    records.size,
+                    failure,
+                )
             }
         }
 
-        throw BufferLimitExceededException(records.size).apply { failures.forEach(::addSuppressed) }
+        throw RecordsNotAcceptedException(records.size)
     }
 }
