@@ -2,11 +2,11 @@ package pro.vlprojects.batcher.dispatch
 
 internal enum class DispatcherStatus {
     PENDING,
-    DISPATCHING,
+    PROCESSING,
     CLOSED,
     ;
 
-    fun isDispatching() = this == DISPATCHING
+    fun isProcessing() = this == PROCESSING
 
     fun allows(next: DispatcherStatus) = next in TRANSITIONS.getValue(this)
 
@@ -18,8 +18,8 @@ internal enum class DispatcherStatus {
 
     private companion object {
         private val TRANSITIONS = mapOf(
-            PENDING to setOf(DISPATCHING, CLOSED),
-            DISPATCHING to setOf(CLOSED),
+            PENDING to setOf(PROCESSING, CLOSED),
+            PROCESSING to setOf(CLOSED),
             CLOSED to emptySet(),
         )
     }

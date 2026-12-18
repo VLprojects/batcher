@@ -21,7 +21,7 @@ public class Dispatcher<R : Record<*>>(
 
     private var status = DispatcherStatus.PENDING
 
-    public fun open(): Unit = lock.withLock { status = status.transit(to = DispatcherStatus.DISPATCHING) }
+    public fun open(): Unit = lock.withLock { status = status.transit(to = DispatcherStatus.PROCESSING) }
 
     public fun close(): Unit = lock.withLock {
         status = status.transit(to = DispatcherStatus.CLOSED)
@@ -30,7 +30,7 @@ public class Dispatcher<R : Record<*>>(
 
     // A schedule may still call this before open or after close: there is nothing to do then.
     public fun dispatch(): Unit = lock.withLock {
-        if (!status.isDispatching()) {
+        if (!status.isProcessing()) {
             return
         }
 
