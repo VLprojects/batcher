@@ -11,17 +11,11 @@ public class Acceptor<R : Record<*>>(
 
     private val logger = LoggerFactory.getLogger(Acceptor::class.java)
 
-    public fun open() {
-        buffer.open()
-    }
+    public fun open(): Unit = buffer.open()
 
-    public fun close() {
-        buffer.close()
-    }
+    public fun close(): Unit = buffer.close()
 
-    public fun accept(record: R) {
-        listOf(record).let(::accept)
-    }
+    public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>) {
         val offered = buffer.offer(records)
