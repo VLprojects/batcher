@@ -42,7 +42,10 @@ public class Acceptor<R : Record<*>>(
     private fun applyBackPressure(backPressure: AcceptBackPressure<R>, records: Collection<R>) = backPressure
         .runCatching { handle(records) }
         .onFailure { failure ->
-            logger.warn("Back pressure failed, [backPressure: {}, records: {}]", backPressure, records.size, failure)
+            logger
+                .atWarn()
+                .setCause(failure)
+                .log { "Back pressure failed, [backPressure: $backPressure, records: ${records.size}]" }
         }
         .isSuccess
 }
