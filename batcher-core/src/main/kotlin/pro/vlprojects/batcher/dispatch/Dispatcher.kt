@@ -25,32 +25,38 @@ public class Dispatcher<R : Record<*>>(
 
     public fun close(): Unit = lock.withLock {
         status = status.transit(to = DispatcherStatus.CLOSED)
-        buffer.flush().forEach(::dispatchBatch)
+        buffer.flush().forEach(::multicast)
     }
 
     // A schedule may still call this before open or after close: there is nothing to do then.
-    public fun dispatch(): Unit = lock.withLock {
-        val ready = status.isDispatching() && policies.any(DispatchPolicy::isReady)
+    public fun dispatch() {
+        lock.withLock {
+            if (!status.isDispatching()) {
+                return
+            }
 
-        if (ready) {
-            buffer.pull().forEach(::dispatchBatch)
+            if (policies.none(DispatchPolicy::isReady)) {
+                return
+            }
+
+            buffer.pull().forEach(::multicast)
         }
     }
 
-    private fun dispatchBatch(batch: Batch<R>) {
-        val delivered = listeners.all { listener -> deliver(listener, batch) }
+    private fun multicast(batch: Batch<R>) {
+        val handled = listeners.all { listener -> invokeListener(listener, batch) }
 
-        if (delivered) {
+        if (handled) {
             buffer.acknowledge(batch)
         }
     }
 
-    private fun deliver(listener: BatchDispatchedListener<R>, batch: Batch<R>) = listener
+    private fun invokeListener(listener: BatchDispatchedListener<R>, batch: Batch<R>) = listener
         .runCatching { handle(batch) }
-        .onFailure { failure -> logDeliveryFailure(listener, batch, failure) }
+        .onFailure { failure -> logListenerFailure(listener, batch, failure) }
         .isSuccess
 
-    private fun logDeliveryFailure(listener: BatchDispatchedListener<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logListenerFailure(listener: BatchDispatchedListener<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
         .log { "Batch dispatch failed, [listener: $listener, batch: $batch]" }
