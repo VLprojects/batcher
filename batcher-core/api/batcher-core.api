@@ -31,7 +31,6 @@ public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
 	public abstract fun close ()V
 	public abstract fun flush ()Ljava/util/List;
 	public abstract fun offer (Ljava/util/Collection;)Z
-	public fun offer (Lpro/vlprojects/batcher/Record;)Z
 	public abstract fun open ()V
 	public abstract fun pull ()Ljava/util/List;
 }

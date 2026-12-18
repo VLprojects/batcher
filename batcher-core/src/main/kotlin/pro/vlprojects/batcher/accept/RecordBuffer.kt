@@ -13,8 +13,6 @@ public interface RecordBuffer<R : Record<*>> {
     // Adds the records only if the buffer has capacity for all of them, atomically against concurrent offers.
     public fun offer(records: Collection<R>): Boolean
 
-    public fun offer(record: R): Boolean = listOf(record).let(::offer)
-
     public fun pull(): List<Batch<R>>
 
     public fun flush(): List<Batch<R>>
