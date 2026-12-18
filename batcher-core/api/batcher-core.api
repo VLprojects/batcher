@@ -38,7 +38,6 @@ public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
 
 public abstract interface class pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
 	public abstract fun handle (Ljava/util/Collection;)V
-	public abstract fun isApplicable (Ljava/util/Collection;)Z
 }
 
 public final class pro/vlprojects/batcher/accept/backpressure/BufferLimitExceededException : java/lang/RuntimeException {
@@ -51,24 +50,12 @@ public final class pro/vlprojects/batcher/accept/backpressure/DiscardBackPressur
 	public fun equals (Ljava/lang/Object;)Z
 	public fun handle (Ljava/util/Collection;)V
 	public fun hashCode ()I
-	public fun isApplicable (Ljava/util/Collection;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class pro/vlprojects/batcher/accept/backpressure/FallbackBackPressure : pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
 	public fun <init> (Lpro/vlprojects/batcher/fallback/RecordFallback;)V
 	public fun handle (Ljava/util/Collection;)V
-	public fun isApplicable (Ljava/util/Collection;)Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class pro/vlprojects/batcher/accept/backpressure/RejectBackPressure : pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
-	public static final field INSTANCE Lpro/vlprojects/batcher/accept/backpressure/RejectBackPressure;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun handle (Ljava/util/Collection;)Ljava/lang/Void;
-	public synthetic fun handle (Ljava/util/Collection;)V
-	public fun hashCode ()I
-	public fun isApplicable (Ljava/util/Collection;)Z
 	public fun toString ()Ljava/lang/String;
 }
 

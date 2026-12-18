@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.accept.backpressure.BufferLimitExceededException
-import pro.vlprojects.batcher.accept.backpressure.RejectBackPressure
 import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
 import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
@@ -68,39 +67,40 @@ class AcceptorTests {
     }
 
     @Test
-    fun `the reject back pressure hands the records that do not fit back to the caller`() {
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(RejectBackPressure))
-
-        val failure = assertThrows<BufferLimitExceededException> {
-            acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
-        }
-
-        assertEquals(3, failure.recordCount)
-    }
-
-    @Test
-    fun `the first applicable back pressure takes the records`() {
-        val skipped = RecordingBackPressure(isApplicable = false)
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(skipped, backPressure))
+    fun `a failed back pressure passes the records on to the next one`() {
+        val failed = RecordingBackPressure(failure = IllegalStateException("fallback is down"))
+        val acceptor = Acceptor(buffer, listOf(limiter), listOf(failed, backPressure))
         val records = listOf(TestRecord("first"), TestRecord("second"), TestRecord("third"))
 
         acceptor.accept(records)
 
-        assertEquals(emptyList<Any>(), skipped.handled)
+        assertEquals(listOf(records), failed.handled)
         assertEquals(listOf(records), backPressure.handled)
     }
 
     @Test
-    fun `records that no back pressure is applicable to fail the call`() {
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(RecordingBackPressure(isApplicable = false)))
+    fun `records no back pressure takes are rejected to the caller with every failure`() {
+        val failure = IllegalStateException("fallback is down")
+        val acceptor = Acceptor(
+            buffer,
+            listOf(limiter),
+            listOf(RecordingBackPressure(failure = failure)),
+        )
 
-        assertThrows<IllegalStateException> {
+        val rejection = assertThrows<BufferLimitExceededException> {
             acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
         }
+
+        assertEquals(3, rejection.recordCount)
+        assertEquals(listOf(failure), rejection.suppressed.toList())
     }
 
     @Test
-    fun `an acceptor needs a back pressure`() {
-        assertThrows<IllegalArgumentException> { Acceptor(buffer, listOf(limiter), emptyList()) }
+    fun `without back pressures the records that do not fit are rejected to the caller`() {
+        val acceptor = Acceptor(buffer, listOf(limiter), emptyList())
+
+        assertThrows<BufferLimitExceededException> {
+            acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
+        }
     }
 }
