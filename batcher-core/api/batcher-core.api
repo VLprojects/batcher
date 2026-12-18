@@ -27,6 +27,27 @@ public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
 	public abstract fun pull ()Ljava/util/List;
 }
 
+public abstract interface class pro/vlprojects/batcher/accept/fallback/AcceptingFallback {
+	public abstract fun handle (Ljava/util/Collection;Lpro/vlprojects/batcher/accept/policy/BufferAcceptancePolicy;)V
+	public fun handle (Lpro/vlprojects/batcher/Record;Lpro/vlprojects/batcher/accept/policy/BufferAcceptancePolicy;)V
+}
+
+public abstract interface class pro/vlprojects/batcher/accept/overflow/BufferOverflowStrategy {
+}
+
+public final class pro/vlprojects/batcher/accept/overflow/BufferOverflowStrategy$Block : pro/vlprojects/batcher/accept/overflow/BufferOverflowStrategy {
+	public fun <init> (Ljava/time/Duration;)V
+	public final fun getTimeout ()Ljava/time/Duration;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/accept/overflow/BufferOverflowStrategy$Reject : pro/vlprojects/batcher/accept/overflow/BufferOverflowStrategy {
+	public static final field INSTANCE Lpro/vlprojects/batcher/accept/overflow/BufferOverflowStrategy$Reject;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class pro/vlprojects/batcher/accept/policy/BufferAcceptancePolicy {
 	public abstract fun accepts (Lpro/vlprojects/batcher/accept/usage/BufferUsage;)Z
 	public abstract fun getName ()Ljava/lang/String;
