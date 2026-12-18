@@ -25,33 +25,31 @@ public class Dispatcher<R : Record<*>>(
 
     public fun close(): Unit = lock.withLock {
         status = status.transit(to = DispatcherStatus.CLOSED)
-        buffer.flush().forEach(::multicast)
+        buffer.flush().forEach(::broadcast)
     }
 
     // A schedule may still call this before open or after close: there is nothing to do then.
-    public fun dispatch() {
-        lock.withLock {
-            if (!status.isDispatching()) {
-                return
-            }
-
-            if (policies.none(DispatchPolicy::isReady)) {
-                return
-            }
-
-            buffer.pull().forEach(::multicast)
+    public fun dispatch(): Unit = lock.withLock {
+        if (!status.isDispatching()) {
+            return
         }
+
+        if (policies.none(DispatchPolicy::isReady)) {
+            return
+        }
+
+        buffer.pull().forEach(::broadcast)
     }
 
-    private fun multicast(batch: Batch<R>) {
-        val handled = listeners.all { listener -> invokeListener(listener, batch) }
+    private fun broadcast(batch: Batch<R>) {
+        val handled = listeners.all { listener -> deliver(listener, batch) }
 
         if (handled) {
             buffer.acknowledge(batch)
         }
     }
 
-    private fun invokeListener(listener: BatchListener<R>, batch: Batch<R>) = listener
+    private fun deliver(listener: BatchListener<R>, batch: Batch<R>) = listener
         .runCatching { handle(batch) }
         .onFailure { failure -> logListenerFailure(listener, batch, failure) }
         .isSuccess
