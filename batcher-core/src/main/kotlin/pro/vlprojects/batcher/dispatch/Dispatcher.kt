@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.dispatch
 
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.RecordBuffer
 import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
@@ -19,12 +20,12 @@ public class Dispatcher<R : Record<*>>(
     // One dispatch at a time: a scheduled one must not race the flush in stop for the same records.
     private val lock = ReentrantLock()
 
-    private var status = DispatcherStatus.PENDING
+    private var status = LifecycleStatus.PENDING
 
-    public fun start(): Unit = lock.withLock { status = status.transit(to = DispatcherStatus.PROCESSING) }
+    public fun start(): Unit = lock.withLock { status = status.transit(to = LifecycleStatus.PROCESSING) }
 
     public fun stop(): Unit = lock.withLock {
-        status = status.transit(to = DispatcherStatus.STOPPED)
+        status = status.transit(to = LifecycleStatus.STOPPED)
         buffer.flush().forEach(::broadcast)
     }
 

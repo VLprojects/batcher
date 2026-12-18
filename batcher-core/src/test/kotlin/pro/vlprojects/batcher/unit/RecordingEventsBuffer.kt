@@ -2,10 +2,11 @@ package pro.vlprojects.batcher.unit
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.accept.RecordBuffer
+import java.util.concurrent.CopyOnWriteArrayList
 
 class RecordingEventsBuffer : RecordBuffer<TestRecord> {
 
-    val events = mutableListOf<String>()
+    val events = CopyOnWriteArrayList<String>()
 
     private val records = mutableListOf<TestRecord>()
 
@@ -17,6 +18,7 @@ class RecordingEventsBuffer : RecordBuffer<TestRecord> {
         events.add("buffer stop")
     }
 
+    @Synchronized
     override fun offer(records: Collection<TestRecord>): Boolean {
         events.add("offer")
         this.records.addAll(records)
@@ -24,12 +26,14 @@ class RecordingEventsBuffer : RecordBuffer<TestRecord> {
         return true
     }
 
+    @Synchronized
     override fun pull(): List<Batch<TestRecord>> {
         events.add("pull")
 
         return takeRecords()
     }
 
+    @Synchronized
     override fun flush(): List<Batch<TestRecord>> {
         events.add("flush")
 

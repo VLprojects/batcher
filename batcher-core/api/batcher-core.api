@@ -14,7 +14,7 @@ public final class pro/vlprojects/batcher/Batch$Factory {
 }
 
 public final class pro/vlprojects/batcher/Batcher {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;Ljava/util/List;)V
 	public final fun process (Ljava/util/Collection;)V
 	public final fun process (Lpro/vlprojects/batcher/Record;)V
 	public final fun start ()V
@@ -96,6 +96,12 @@ public abstract interface class pro/vlprojects/batcher/dispatch/BatchListener {
 	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
 	public fun start ()V
 	public fun stop ()V
+}
+
+public final class pro/vlprojects/batcher/dispatch/DispatchScheduler {
+	public fun <init> (Lpro/vlprojects/batcher/dispatch/Dispatcher;Ljava/time/Duration;Ljava/util/concurrent/ThreadFactory;)V
+	public final fun start ()V
+	public final fun stop ()V
 }
 
 public final class pro/vlprojects/batcher/dispatch/Dispatcher {
