@@ -41,7 +41,18 @@ class AcceptorTests {
         acceptor.accept(records)
 
         assertEquals(listOf(TestRecord("first")), buffer.added)
-        assertEquals(listOf(records to limiter), backPressure.handled)
+        assertEquals(listOf(records), backPressure.handled)
+    }
+
+    @Test
+    fun `records go to the back pressure when any of the limiters has no capacity for them`() {
+        val acceptor = Acceptor(buffer, listOf(limiter, CapacityLimiter(usage, capacity = 1)), backPressure)
+        val records = listOf(TestRecord("first"), TestRecord("second"))
+
+        acceptor.accept(records)
+
+        assertEquals(emptyList<TestRecord>(), buffer.added)
+        assertEquals(listOf(records), backPressure.handled)
     }
 
     @Test
@@ -63,7 +74,6 @@ class AcceptorTests {
             acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
         }
 
-        assertEquals(limiter, failure.limiter)
         assertEquals(3, failure.recordCount)
     }
 }

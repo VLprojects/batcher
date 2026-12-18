@@ -19,14 +19,11 @@ public class Acceptor<R : Record<*>>(
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>) {
-        val limiter = resolveExceededLimiter(records)
-
-        when (limiter) {
-            null -> buffer.add(records)
-            else -> backPressure.handle(records, limiter)
+        when {
+            hasCapacityFor(records) -> buffer.add(records)
+            else -> backPressure.handle(records)
         }
     }
 
-    private fun resolveExceededLimiter(records: Collection<R>) = limiters
-        .firstOrNull { limiter -> !limiter.hasCapacityFor(records) }
+    private fun hasCapacityFor(records: Collection<R>) = limiters.all { limiter -> limiter.hasCapacityFor(records) }
 }
