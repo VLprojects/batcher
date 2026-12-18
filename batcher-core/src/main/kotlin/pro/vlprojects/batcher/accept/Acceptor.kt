@@ -27,11 +27,11 @@ public class Acceptor<R : Record<*>>(
         val offered = buffer.offer(records)
 
         if (!offered) {
-            handleOverflow(records)
+            pushBack(records)
         }
     }
 
-    private fun handleOverflow(records: Collection<R>) {
+    private fun pushBack(records: Collection<R>) {
         val handled = backPressures.any { backPressure -> applyBackPressure(backPressure, records) }
 
         if (!handled) {
