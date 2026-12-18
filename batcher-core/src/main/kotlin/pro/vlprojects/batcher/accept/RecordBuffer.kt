@@ -16,7 +16,7 @@ public interface RecordBuffer<R : Record<*>> {
 
     public fun pull(): List<Batch<R>>
 
-    public fun pullRemaining(): List<Batch<R>>
+    public fun flush(): List<Batch<R>>
 
     public fun acknowledge(batch: Batch<R>)
 }

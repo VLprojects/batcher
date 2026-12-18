@@ -18,7 +18,7 @@ class RecordingBuffer : RecordBuffer<TestRecord> {
 
     override fun pull() = emptyList<Batch<TestRecord>>()
 
-    override fun pullRemaining() = emptyList<Batch<TestRecord>>()
+    override fun flush() = emptyList<Batch<TestRecord>>()
 
     override fun acknowledge(batch: Batch<TestRecord>) {}
 }
