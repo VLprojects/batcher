@@ -1,6 +1,6 @@
 package pro.vlprojects.batcher.dispatch.policy
 
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
+import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 
 public class SizeDispatchPolicy(
     public val batchSize: Int,

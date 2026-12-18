@@ -1,10 +1,10 @@
-package pro.vlprojects.batcher.unit.buffer
+package pro.vlprojects.batcher.unit.accept
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import pro.vlprojects.batcher.buffer.policy.CapacityAcceptancePolicy
+import pro.vlprojects.batcher.accept.policy.CapacityAcceptancePolicy
 
 class BufferPolicyTests {
 

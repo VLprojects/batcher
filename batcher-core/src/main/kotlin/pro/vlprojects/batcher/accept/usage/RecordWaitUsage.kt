@@ -1,4 +1,4 @@
-package pro.vlprojects.batcher.buffer.usage
+package pro.vlprojects.batcher.accept.usage
 
 import java.time.Duration
 

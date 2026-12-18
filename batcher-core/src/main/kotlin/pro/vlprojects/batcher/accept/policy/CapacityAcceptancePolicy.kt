@@ -1,6 +1,6 @@
-package pro.vlprojects.batcher.buffer.policy
+package pro.vlprojects.batcher.accept.policy
 
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
+import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 
 public class CapacityAcceptancePolicy(
     public val capacity: Int,

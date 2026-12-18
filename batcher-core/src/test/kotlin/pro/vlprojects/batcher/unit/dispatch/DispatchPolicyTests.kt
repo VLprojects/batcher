@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.dispatch.policy.DurationDispatchPolicy
 import pro.vlprojects.batcher.dispatch.policy.SizeDispatchPolicy
-import pro.vlprojects.batcher.unit.buffer.FixedBufferUsage
+import pro.vlprojects.batcher.unit.accept.FixedBufferUsage
 import java.time.Duration
 
 class DispatchPolicyTests {
