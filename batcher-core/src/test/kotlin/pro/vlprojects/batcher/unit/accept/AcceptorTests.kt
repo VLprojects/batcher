@@ -5,25 +5,19 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.accept.RecordsNotAcceptedException
-import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
-import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
 
 class AcceptorTests {
 
-    private val buffer = RecordingBuffer()
-
-    private val usage = object : RecordCountUsage {
-        override fun countRecords() = buffer.added.size
-    }
-
-    private val limiter = CapacityLimiter(usage, capacity = 2)
+    private val buffer = RecordingBuffer(capacity = 2)
 
     private val backPressure = RecordingBackPressure()
 
+    private val overflow = listOf(TestRecord("first"), TestRecord("second"), TestRecord("third"))
+
     @Test
-    fun `records that fit under the limit go to the buffer`() {
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(backPressure))
+    fun `records the buffer has capacity for go to the buffer`() {
+        val acceptor = Acceptor(buffer, listOf(backPressure))
         val records = listOf(TestRecord("first"), TestRecord("second"))
 
         acceptor.accept(records)
@@ -33,8 +27,8 @@ class AcceptorTests {
     }
 
     @Test
-    fun `records that do not fit go to the back pressure all together`() {
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(backPressure))
+    fun `records the buffer has no capacity for go to the back pressure all together`() {
+        val acceptor = Acceptor(buffer, listOf(backPressure))
         acceptor.accept(TestRecord("first"))
         val records = listOf(TestRecord("second"), TestRecord("third"))
 
@@ -45,19 +39,8 @@ class AcceptorTests {
     }
 
     @Test
-    fun `records go to the back pressure when any of the limiters has no capacity for them`() {
-        val acceptor = Acceptor(buffer, listOf(limiter, CapacityLimiter(usage, capacity = 1)), listOf(backPressure))
-        val records = listOf(TestRecord("first"), TestRecord("second"))
-
-        acceptor.accept(records)
-
-        assertEquals(emptyList<TestRecord>(), buffer.added)
-        assertEquals(listOf(records), backPressure.handled)
-    }
-
-    @Test
     fun `the acceptor takes records again as soon as the buffer is freed`() {
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(backPressure))
+        val acceptor = Acceptor(buffer, listOf(backPressure))
         acceptor.accept(listOf(TestRecord("first"), TestRecord("second")))
         buffer.added.clear()
 
@@ -69,37 +52,28 @@ class AcceptorTests {
     @Test
     fun `a failed back pressure passes the records on to the next one`() {
         val failed = RecordingBackPressure(failure = IllegalStateException("fallback is down"))
-        val acceptor = Acceptor(buffer, listOf(limiter), listOf(failed, backPressure))
-        val records = listOf(TestRecord("first"), TestRecord("second"), TestRecord("third"))
+        val acceptor = Acceptor(buffer, listOf(failed, backPressure))
 
-        acceptor.accept(records)
+        acceptor.accept(overflow)
 
-        assertEquals(listOf(records), failed.handled)
-        assertEquals(listOf(records), backPressure.handled)
+        assertEquals(listOf(overflow), failed.handled)
+        assertEquals(listOf(overflow), backPressure.handled)
     }
 
     @Test
     fun `records no back pressure takes are not accepted`() {
-        val failure = IllegalStateException("fallback is down")
-        val acceptor = Acceptor(
-            buffer,
-            listOf(limiter),
-            listOf(RecordingBackPressure(failure = failure)),
-        )
+        val acceptor =
+            Acceptor(buffer, listOf(RecordingBackPressure(failure = IllegalStateException("fallback is down"))))
 
-        val rejection = assertThrows<RecordsNotAcceptedException> {
-            acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
-        }
+        val rejection = assertThrows<RecordsNotAcceptedException> { acceptor.accept(overflow) }
 
         assertEquals(3, rejection.recordCount)
     }
 
     @Test
-    fun `without back pressures the records that do not fit are not accepted`() {
-        val acceptor = Acceptor(buffer, listOf(limiter), emptyList())
+    fun `without back pressures the records the buffer has no capacity for are not accepted`() {
+        val acceptor = Acceptor(buffer, emptyList())
 
-        assertThrows<RecordsNotAcceptedException> {
-            acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
-        }
+        assertThrows<RecordsNotAcceptedException> { acceptor.accept(overflow) }
     }
 }

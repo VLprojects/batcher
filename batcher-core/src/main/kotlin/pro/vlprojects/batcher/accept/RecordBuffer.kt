@@ -10,6 +10,8 @@ public interface RecordBuffer<R : Record<*>> {
 
     public fun close()
 
+    public fun hasCapacityFor(records: Collection<R>): Boolean
+
     public fun add(record: R)
 
     public fun add(records: Collection<R>): Unit = records.forEach(::add)

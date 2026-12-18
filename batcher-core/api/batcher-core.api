@@ -19,7 +19,7 @@ public abstract interface class pro/vlprojects/batcher/Record {
 }
 
 public final class pro/vlprojects/batcher/accept/Acceptor {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;)V
 	public final fun accept (Ljava/util/Collection;)V
 	public final fun accept (Lpro/vlprojects/batcher/Record;)V
 	public final fun close ()V
@@ -32,6 +32,7 @@ public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
 	public abstract fun add (Lpro/vlprojects/batcher/Record;)V
 	public abstract fun close ()V
 	public abstract fun flush ()Ljava/util/List;
+	public abstract fun hasCapacityFor (Ljava/util/Collection;)Z
 	public abstract fun open ()V
 	public abstract fun pull ()Ljava/util/List;
 }
