@@ -32,20 +32,22 @@ public class Acceptor<R : Record<*>>(
     }
 
     private fun pushBack(records: Collection<R>) {
-        val handled = backPressures.any { backPressure -> applyBackPressure(backPressure, records) }
+        val applied = backPressures.any { backPressure -> applyBackPressure(backPressure, records) }
 
-        if (!handled) {
+        if (!applied) {
             throw RecordsNotAcceptedException(records.size)
         }
     }
 
     private fun applyBackPressure(backPressure: AcceptBackPressure<R>, records: Collection<R>) = backPressure
         .runCatching { handle(records) }
-        .onFailure { failure ->
-            logger
-                .atWarn()
-                .setCause(failure)
-                .log { "Back pressure failed, [backPressure: $backPressure, records: ${records.size}]" }
-        }
+        .onFailure { failure -> logFailure(backPressure, records, failure) }
         .isSuccess
+
+    private fun logFailure(backPressure: AcceptBackPressure<R>, records: Collection<R>, failure: Throwable) {
+        logger
+            .atWarn()
+            .setCause(failure)
+            .log { "Back pressure failed, [backPressure: $backPressure, records: ${records.size}]" }
+    }
 }
