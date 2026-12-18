@@ -18,9 +18,13 @@ public class Acceptor<R : Record<*>>(
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
-    public fun accept(records: Collection<R>): Unit = when (val limiter = resolveExceededLimiter(records.size)) {
-        null -> buffer.add(records)
-        else -> backPressure.handle(records, limiter)
+    public fun accept(records: Collection<R>) {
+        val limiter = resolveExceededLimiter(records.size)
+
+        when (limiter) {
+            null -> buffer.add(records)
+            else -> backPressure.handle(records, limiter)
+        }
     }
 
     private fun resolveExceededLimiter(recordCount: Int) = limiters
