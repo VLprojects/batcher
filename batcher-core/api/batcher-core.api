@@ -18,6 +18,11 @@ public abstract interface class pro/vlprojects/batcher/Record {
 	public abstract fun getPayload ()Ljava/lang/Object;
 }
 
+public final class pro/vlprojects/batcher/accept/AcceptanceFailedException : java/lang/RuntimeException {
+	public fun <init> (I)V
+	public final fun getRecordCount ()I
+}
+
 public final class pro/vlprojects/batcher/accept/Acceptor {
 	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;)V
 	public final fun accept (Ljava/util/Collection;)V
@@ -33,11 +38,6 @@ public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
 	public abstract fun offer (Ljava/util/Collection;)Z
 	public abstract fun open ()V
 	public abstract fun pull ()Ljava/util/List;
-}
-
-public final class pro/vlprojects/batcher/accept/RecordsNotAcceptedException : java/lang/RuntimeException {
-	public fun <init> (I)V
-	public final fun getRecordCount ()I
 }
 
 public abstract interface class pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {

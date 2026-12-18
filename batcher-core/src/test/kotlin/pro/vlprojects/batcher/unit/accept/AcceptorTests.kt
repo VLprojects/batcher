@@ -3,8 +3,8 @@ package pro.vlprojects.batcher.unit.accept
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import pro.vlprojects.batcher.accept.AcceptanceFailedException
 import pro.vlprojects.batcher.accept.Acceptor
-import pro.vlprojects.batcher.accept.RecordsNotAcceptedException
 import pro.vlprojects.batcher.unit.TestRecord
 
 class AcceptorTests {
@@ -65,7 +65,7 @@ class AcceptorTests {
         val acceptor =
             Acceptor(buffer, listOf(RecordingBackPressure(failure = IllegalStateException("fallback is down"))))
 
-        val rejection = assertThrows<RecordsNotAcceptedException> { acceptor.accept(overflow) }
+        val rejection = assertThrows<AcceptanceFailedException> { acceptor.accept(overflow) }
 
         assertEquals(3, rejection.recordCount)
     }
@@ -74,6 +74,6 @@ class AcceptorTests {
     fun `without back pressures the records the buffer has no capacity for are not accepted`() {
         val acceptor = Acceptor(buffer, emptyList())
 
-        assertThrows<RecordsNotAcceptedException> { acceptor.accept(overflow) }
+        assertThrows<AcceptanceFailedException> { acceptor.accept(overflow) }
     }
 }

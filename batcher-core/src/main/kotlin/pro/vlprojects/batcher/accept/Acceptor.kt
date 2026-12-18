@@ -29,7 +29,7 @@ public class Acceptor<R : Record<*>>(
         val applied = backPressures.any { backPressure -> applyBackPressure(backPressure, records) }
 
         if (!applied) {
-            throw RecordsNotAcceptedException(records.size)
+            throw AcceptanceFailedException(records.size)
         }
     }
 
