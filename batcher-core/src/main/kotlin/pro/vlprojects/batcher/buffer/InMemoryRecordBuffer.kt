@@ -7,17 +7,19 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.limiter.BufferLimiter
 import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.InstantSource
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 public class InMemoryRecordBuffer<R : Record<*>>(
     public val batchSize: Int,
-    private val limiters: List<BufferLimiter<R, InMemoryRecordBuffer<R>>>,
-    private val clock: Clock = Clock.systemUTC(),
+    private val limiters: List<BufferLimiter<R, RecordCountUsage>>,
+    private val instantSource: InstantSource = InstantSource.system(),
 ) : RecordBuffer<R>,
     RecordCountUsage,
     RecordWaitUsage {
@@ -28,17 +30,16 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
     private var status = LifecycleStatus.PENDING
 
+    // Records in the order offered: the pulled ones stay at the head until acknowledged.
     private val queue = ArrayDeque<R>()
 
-    // In the order pulled, so the first one holds the oldest record.
-    private val inFlightBatches = LinkedHashMap<UUID, Batch<R>>()
+    // The size of every batch pulled and not acknowledged, in the order pulled.
+    private val pulledBatchSizes = LinkedHashMap<UUID, Int>()
 
     // Written under the lock and read without it: policies and scrapes must not wait for an offer.
-    @Volatile
-    private var recordCount = 0
+    private val recordCount = AtomicInteger()
 
-    @Volatile
-    private var oldestAcceptedAt: Instant? = null
+    private val oldestAcceptedAt = AtomicReference<Instant?>()
 
     init {
         require(batchSize > 0) { "Batch size must be positive, [batchSize: $batchSize]" }
@@ -49,8 +50,8 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     override fun stop(): Unit = lock.withLock {
         status = status.transit(to = LifecycleStatus.STOPPED)
 
-        if (recordCount > 0) {
-            logger.atWarn().log { "Record buffer stopped with records left, [records: $recordCount]" }
+        if (queue.isNotEmpty()) {
+            logger.atWarn().log { "Record buffer stopped with records left, [records: ${queue.size}]" }
         }
     }
 
@@ -61,8 +62,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
         if (admitted) {
             queue.addAll(records)
-            recordCount += records.size
-            refreshOldestAcceptedAt()
+            refreshUsage()
         }
 
         admitted
@@ -71,14 +71,9 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     // Batches pulled before and not acknowledged come again first, with the same id.
     override fun pull(): List<Batch<R>> = lock.withLock {
         checkProcessing()
+        markPulled()
 
-        queue
-            .chunked(batchSize)
-            .map(Batch.Factory::of)
-            .forEach { batch -> inFlightBatches[batch.id] = batch }
-        queue.clear()
-
-        inFlightBatches.values.toList()
+        toPulledBatches()
     }
 
     // Pull applies no policy either, so a flush hands over the same.
@@ -87,15 +82,19 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     override fun acknowledge(batch: Batch<R>): Unit = lock.withLock {
         checkProcessing()
 
-        requireNotNull(inFlightBatches.remove(batch.id)) { "Batch is not in flight, [batch: $batch]" }
-        recordCount -= batch.size
-        refreshOldestAcceptedAt()
+        val size = requireNotNull(pulledBatchSizes[batch.id]) { "Batch is not pulled, [batch: $batch]" }
+        val from = resolveOffset(batch.id)
+
+        queue.subList(from, from + size).clear()
+        pulledBatchSizes.remove(batch.id)
+        refreshUsage()
     }
 
-    override fun countRecords(): Int = recordCount
+    override fun countRecords(): Int = recordCount.get()
 
     override fun measureMaxRecordWait(): Duration = oldestAcceptedAt
-        ?.let { acceptedAt -> Duration.between(acceptedAt, clock.instant()) }
+        .get()
+        ?.let { acceptedAt -> Duration.between(acceptedAt, instantSource.instant()) }
         ?: Duration.ZERO
 
     override fun toString(): String = "InMemoryRecordBuffer[batchSize: $batchSize, limiters: $limiters]"
@@ -104,13 +103,32 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         "Record buffer is not processing, [status: $status]"
     }
 
-    // Records arrive in the order accepted, so the oldest is the first in flight or else the first queued.
-    private fun refreshOldestAcceptedAt() {
-        oldestAcceptedAt = inFlightBatches.values
-            .firstOrNull()
-            ?.records
-            ?.first()
-            ?.acceptedAt
-            ?: queue.firstOrNull()?.acceptedAt
+    private fun markPulled() {
+        val unpulled = queue.size - pulledBatchSizes.values.sum()
+
+        (0 until unpulled step batchSize).forEach { offset ->
+            pulledBatchSizes[UUID.randomUUID()] = minOf(batchSize, unpulled - offset)
+        }
+    }
+
+    private fun toPulledBatches(): List<Batch<R>> {
+        var from = 0
+
+        return pulledBatchSizes.map { (id, size) ->
+            val records = queue.subList(from, from + size).toList()
+            from += size
+
+            Batch.of(records, id)
+        }
+    }
+
+    private fun resolveOffset(batchId: UUID) = pulledBatchSizes
+        .entries
+        .takeWhile { (id, _) -> id != batchId }
+        .sumOf { (_, size) -> size }
+
+    private fun refreshUsage() {
+        recordCount.set(queue.size)
+        oldestAcceptedAt.set(queue.firstOrNull()?.acceptedAt)
     }
 }

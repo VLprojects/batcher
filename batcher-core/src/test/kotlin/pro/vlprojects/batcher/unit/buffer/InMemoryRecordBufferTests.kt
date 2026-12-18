@@ -9,10 +9,9 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.InMemoryRecordBuffer
 import pro.vlprojects.batcher.buffer.limiter.RecordCountCapacityLimiter
 import pro.vlprojects.batcher.unit.TestRecord
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.InstantSource
 
 class InMemoryRecordBufferTests {
 
@@ -73,14 +72,26 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `a batch not in flight cannot be acknowledged`() {
+    fun `a batch acknowledged out of order leaves the ones before it in the buffer`() {
+        val buffer = startBuffer(batchSize = 1)
+        buffer.offer(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
+        val (first, second, third) = buffer.pull()
+
+        buffer.acknowledge(second)
+
+        assertEquals(listOf(first, third), buffer.pull())
+        assertEquals(2, buffer.countRecords())
+    }
+
+    @Test
+    fun `a batch not pulled cannot be acknowledged`() {
         val buffer = startBuffer()
 
         assertThrows<IllegalArgumentException> { buffer.acknowledge(Batch.of(listOf(TestRecord("first")))) }
     }
 
     @Test
-    fun `flush hands over the batches in flight and the records queued`() {
+    fun `flush hands over the batches pulled and the records not yet pulled`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
         val pulled = buffer.pull().single()
@@ -93,7 +104,7 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `the batches in flight still count as records of the buffer`() {
+    fun `the batches pulled still count as records of the buffer`() {
         val buffer = startBuffer(capacity = 2)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second")))
         buffer.pull()
@@ -117,7 +128,7 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `the record wait counts the batches in flight until they are acknowledged`() {
+    fun `the record wait counts the batches pulled until they are acknowledged`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first", acceptedAt = now.minusSeconds(5))))
         val pulled = buffer.pull().single()
@@ -162,6 +173,6 @@ class InMemoryRecordBufferTests {
     ) = InMemoryRecordBuffer<TestRecord>(
         batchSize = batchSize,
         limiters = listOf(RecordCountCapacityLimiter(capacity)),
-        clock = Clock.fixed(now, ZoneOffset.UTC),
+        instantSource = InstantSource.fixed(now),
     )
 }

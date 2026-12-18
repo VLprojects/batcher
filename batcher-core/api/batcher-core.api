@@ -58,8 +58,8 @@ public final class pro/vlprojects/batcher/accept/backpressure/FallbackBackPressu
 }
 
 public final class pro/vlprojects/batcher/buffer/InMemoryRecordBuffer : pro/vlprojects/batcher/buffer/RecordBuffer, pro/vlprojects/batcher/buffer/usage/RecordCountUsage, pro/vlprojects/batcher/buffer/usage/RecordWaitUsage {
-	public fun <init> (ILjava/util/List;Ljava/time/Clock;)V
-	public synthetic fun <init> (ILjava/util/List;Ljava/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/util/List;Ljava/time/InstantSource;)V
+	public synthetic fun <init> (ILjava/util/List;Ljava/time/InstantSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public fun countRecords ()I
 	public fun flush ()Ljava/util/List;
