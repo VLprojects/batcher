@@ -10,7 +10,7 @@ public interface RecordBuffer<R : Record<*>> {
 
     public fun close()
 
-    // All or nothing in one step: false leaves the buffer as it was.
+    // Atomic against concurrent offers: the capacity check and the add are one step, all records or none.
     public fun offer(records: Collection<R>): Boolean
 
     public fun offer(record: R): Boolean = listOf(record).let(::offer)
