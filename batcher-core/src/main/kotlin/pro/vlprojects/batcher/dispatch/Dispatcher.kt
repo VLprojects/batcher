@@ -16,19 +16,19 @@ public class Dispatcher<R : Record<*>>(
 
     private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
 
-    // One dispatch at a time: a scheduled one must not race the flush in close for the same records.
+    // One dispatch at a time: a scheduled one must not race the flush in stop for the same records.
     private val lock = ReentrantLock()
 
     private var status = DispatcherStatus.PENDING
 
-    public fun open(): Unit = lock.withLock { status = status.transit(to = DispatcherStatus.PROCESSING) }
+    public fun start(): Unit = lock.withLock { status = status.transit(to = DispatcherStatus.PROCESSING) }
 
-    public fun close(): Unit = lock.withLock {
-        status = status.transit(to = DispatcherStatus.CLOSED)
+    public fun stop(): Unit = lock.withLock {
+        status = status.transit(to = DispatcherStatus.STOPPED)
         buffer.flush().forEach(::broadcast)
     }
 
-    // A schedule may still call this before open or after close: there is nothing to do then.
+    // A schedule may still call this before start or after stop: there is nothing to do then.
     public fun dispatch(): Unit = lock.withLock {
         if (status.isNotProcessing()) {
             return

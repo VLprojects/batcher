@@ -9,12 +9,12 @@ class RecordingEventsBuffer : RecordBuffer<TestRecord> {
 
     private val records = mutableListOf<TestRecord>()
 
-    override fun open() {
-        events.add("open")
+    override fun start() {
+        events.add("buffer start")
     }
 
-    override fun close() {
-        events.add("close")
+    override fun stop() {
+        events.add("buffer stop")
     }
 
     override fun offer(records: Collection<TestRecord>): Boolean {

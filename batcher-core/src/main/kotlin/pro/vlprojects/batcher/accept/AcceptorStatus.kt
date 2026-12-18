@@ -3,7 +3,7 @@ package pro.vlprojects.batcher.accept
 internal enum class AcceptorStatus {
     PENDING,
     ACCEPTING,
-    CLOSED,
+    STOPPED,
     ;
 
     fun isAccepting() = this == ACCEPTING
@@ -18,9 +18,9 @@ internal enum class AcceptorStatus {
 
     private companion object {
         private val TRANSITIONS = mapOf(
-            PENDING to setOf(ACCEPTING, CLOSED),
-            ACCEPTING to setOf(CLOSED),
-            CLOSED to emptySet(),
+            PENDING to setOf(ACCEPTING, STOPPED),
+            ACCEPTING to setOf(STOPPED),
+            STOPPED to emptySet(),
         )
     }
 }

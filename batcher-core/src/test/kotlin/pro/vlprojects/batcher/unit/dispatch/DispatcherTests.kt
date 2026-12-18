@@ -63,10 +63,10 @@ class DispatcherTests {
     }
 
     @Test
-    fun `closing dispatches what is left without asking the policies`() {
+    fun `stopping dispatches what is left without asking the policies`() {
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = false)), listOf(listener))
 
-        dispatcher.close()
+        dispatcher.stop()
 
         assertEquals(1, buffer.flushes)
         assertEquals(listOf(batch), listener.handled)
@@ -74,15 +74,15 @@ class DispatcherTests {
     }
 
     @Test
-    fun `a closed dispatcher cannot be opened again`() {
+    fun `a stopped dispatcher cannot be started again`() {
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
-        dispatcher.close()
+        dispatcher.stop()
 
-        assertThrows<IllegalStateException> { dispatcher.open() }
+        assertThrows<IllegalStateException> { dispatcher.start() }
     }
 
     @Test
-    fun `nothing is dispatched before the dispatcher is open`() {
+    fun `nothing is dispatched before the dispatcher is started`() {
         val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
 
         dispatcher.dispatch()
@@ -91,9 +91,9 @@ class DispatcherTests {
     }
 
     @Test
-    fun `nothing is dispatched once the dispatcher is closed`() {
+    fun `nothing is dispatched once the dispatcher is stopped`() {
         val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
-        dispatcher.close()
+        dispatcher.stop()
         listener.handled.clear()
 
         dispatcher.dispatch()
@@ -105,5 +105,5 @@ class DispatcherTests {
     private fun createDispatcher(
         policies: List<DispatchPolicy>,
         listeners: List<BatchListener<TestRecord>>,
-    ) = Dispatcher(buffer, policies, listeners).apply { open() }
+    ) = Dispatcher(buffer, policies, listeners).apply { start() }
 }

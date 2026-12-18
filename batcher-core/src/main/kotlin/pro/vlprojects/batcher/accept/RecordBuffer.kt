@@ -6,9 +6,9 @@ import pro.vlprojects.batcher.Record
 // Must be thread-safe: offer, pull and acknowledge come from different threads.
 public interface RecordBuffer<R : Record<*>> {
 
-    public fun open()
+    public fun start()
 
-    public fun close()
+    public fun stop()
 
     // Adds the records only if the buffer has capacity for all of them, atomically against concurrent offers.
     public fun offer(records: Collection<R>): Boolean

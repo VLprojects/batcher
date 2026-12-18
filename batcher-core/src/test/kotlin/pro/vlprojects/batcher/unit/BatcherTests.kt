@@ -3,59 +3,66 @@ package pro.vlprojects.batcher.unit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Batcher
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.dispatch.Dispatcher
 import pro.vlprojects.batcher.unit.dispatch.FixedDispatchPolicy
-import pro.vlprojects.batcher.unit.dispatch.RecordingListener
 
 class BatcherTests {
 
     private val buffer = RecordingEventsBuffer()
 
-    private val listener = RecordingListener()
+    private val listener = RecordingEventsListener(buffer.events)
+
+    private val batcher = Batcher(
+        buffer = buffer,
+        acceptor = Acceptor(buffer, emptyList()),
+        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener)),
+        listeners = listOf(listener),
+    )
 
     @Test
-    fun `the batcher opens the buffer before it accepts records`() {
-        val batcher = createBatcher()
-
-        batcher.open()
+    fun `the batcher starts the buffer and the listeners before it accepts records`() {
+        batcher.start()
         batcher.process(TestRecord("first"))
 
-        assertEquals(listOf("open", "offer"), buffer.events)
+        assertEquals(listOf("buffer start", "listener start", "offer"), buffer.events)
     }
 
     @Test
-    fun `records are not accepted before the batcher is open`() {
-        val batcher = createBatcher()
-
+    fun `records are not accepted before the batcher is started`() {
         assertThrows<IllegalStateException> { batcher.process(TestRecord("early")) }
     }
 
     @Test
-    fun `closing hands the records accepted before it to the listeners and closes the buffer last`() {
-        val batcher = createBatcher()
-        batcher.open()
+    fun `stopping hands what is left to the listeners before it stops them and the buffer`() {
+        batcher.start()
         batcher.process(TestRecord("first"))
 
-        batcher.close()
+        batcher.stop()
 
-        assertEquals(listOf(listOf(TestRecord("first"))), listener.handled.map { batch -> batch.records })
-        assertEquals(listOf("open", "offer", "flush", "acknowledge", "close"), buffer.events)
+        assertEquals(listOf(listOf(TestRecord("first"))), listener.handled.map(Batch<TestRecord>::records))
+        assertEquals(
+            listOf(
+                "buffer start",
+                "listener start",
+                "offer",
+                "flush",
+                "handle",
+                "acknowledge",
+                "listener stop",
+                "buffer stop",
+            ),
+            buffer.events,
+        )
     }
 
     @Test
-    fun `records are not accepted once the batcher is closed`() {
-        val batcher = createBatcher()
-        batcher.open()
-        batcher.close()
+    fun `records are not accepted once the batcher is stopped`() {
+        batcher.start()
+        batcher.stop()
 
         assertThrows<IllegalStateException> { batcher.process(TestRecord("late")) }
     }
-
-    private fun createBatcher() = Batcher(
-        buffer = buffer,
-        acceptor = Acceptor(buffer, emptyList()),
-        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener)),
-    )
 }
