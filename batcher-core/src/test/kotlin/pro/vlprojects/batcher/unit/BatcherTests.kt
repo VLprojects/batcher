@@ -18,7 +18,7 @@ class BatcherTests {
     private val batcher = Batcher(
         buffer = buffer,
         acceptor = Acceptor(buffer, emptyList()),
-        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener)),
+        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener), scheduler = null),
         listeners = listOf(listener),
     )
 

@@ -1,6 +1,7 @@
 package pro.vlprojects.batcher.accept
 
 import org.slf4j.LoggerFactory
+import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -17,11 +18,11 @@ public class Acceptor<R : Record<*>>(
     // Accepts hold the read lock: stop waits for those in progress, so no record reaches the buffer after it.
     private val lock = ReentrantReadWriteLock()
 
-    private var status = AcceptorStatus.PENDING
+    private var status = LifecycleStatus.PENDING
 
-    public fun start(): Unit = lock.write { status = status.transit(to = AcceptorStatus.PROCESSING) }
+    public fun start(): Unit = lock.write { status = status.transit(to = LifecycleStatus.PROCESSING) }
 
-    public fun stop(): Unit = lock.write { status = status.transit(to = AcceptorStatus.STOPPED) }
+    public fun stop(): Unit = lock.write { status = status.transit(to = LifecycleStatus.STOPPED) }
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 

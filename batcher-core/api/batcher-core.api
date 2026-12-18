@@ -98,8 +98,14 @@ public abstract interface class pro/vlprojects/batcher/dispatch/BatchListener {
 	public fun stop ()V
 }
 
+public final class pro/vlprojects/batcher/dispatch/DispatchScheduler {
+	public fun <init> (Ljava/time/Duration;Ljava/util/concurrent/ThreadFactory;)V
+	public final fun start (Lkotlin/jvm/functions/Function0;)V
+	public final fun stop ()V
+}
+
 public final class pro/vlprojects/batcher/dispatch/Dispatcher {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;Ljava/util/List;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
 	public final fun dispatch ()V
 	public final fun start ()V
 	public final fun stop ()V
