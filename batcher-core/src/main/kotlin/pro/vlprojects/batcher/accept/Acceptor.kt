@@ -25,17 +25,13 @@ public class Acceptor<R : Record<*>>(
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
-    public fun accept(records: Collection<R>) {
-        lock.read {
-            check(status.isAccepting()) {
-                "Acceptor is not accepting records, [status: $status, records: ${records.size}]"
-            }
+    public fun accept(records: Collection<R>): Unit = lock.read {
+        check(status.isAccepting()) { "Acceptor is not accepting records, [status: $status, records: ${records.size}]" }
 
-            val offered = buffer.offer(records)
+        val offered = buffer.offer(records)
 
-            if (!offered) {
-                pushBack(records)
-            }
+        if (!offered) {
+            pushBack(records)
         }
     }
 
