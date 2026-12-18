@@ -1,7 +1,7 @@
-package pro.vlprojects.batcher.unit.accept
+package pro.vlprojects.batcher.unit.buffer
 
-import pro.vlprojects.batcher.accept.usage.RecordCountUsage
-import pro.vlprojects.batcher.accept.usage.RecordWaitUsage
+import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
+import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
 import java.time.Duration
 
 class FixedBufferUsage(

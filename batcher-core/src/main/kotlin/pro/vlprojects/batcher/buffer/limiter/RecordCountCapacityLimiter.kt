@@ -1,7 +1,7 @@
-package pro.vlprojects.batcher.accept.limiter
+package pro.vlprojects.batcher.buffer.limiter
 
 import pro.vlprojects.batcher.Record
-import pro.vlprojects.batcher.accept.usage.RecordCountUsage
+import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 
 public class RecordCountCapacityLimiter(
     private val usage: RecordCountUsage,

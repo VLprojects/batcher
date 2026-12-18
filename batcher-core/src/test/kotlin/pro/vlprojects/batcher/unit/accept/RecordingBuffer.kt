@@ -1,9 +1,9 @@
 package pro.vlprojects.batcher.unit.accept
 
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.accept.RecordBuffer
-import pro.vlprojects.batcher.accept.limiter.RecordCountCapacityLimiter
-import pro.vlprojects.batcher.accept.usage.RecordCountUsage
+import pro.vlprojects.batcher.buffer.RecordBuffer
+import pro.vlprojects.batcher.buffer.limiter.RecordCountCapacityLimiter
+import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecordingBuffer(

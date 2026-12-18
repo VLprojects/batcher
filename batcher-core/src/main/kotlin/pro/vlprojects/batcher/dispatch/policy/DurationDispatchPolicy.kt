@@ -1,6 +1,6 @@
 package pro.vlprojects.batcher.dispatch.policy
 
-import pro.vlprojects.batcher.accept.usage.RecordWaitUsage
+import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
 import java.time.Duration
 
 public class DurationDispatchPolicy(

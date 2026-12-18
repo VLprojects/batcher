@@ -1,7 +1,7 @@
 package pro.vlprojects.batcher.unit.dispatch
 
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.accept.RecordBuffer
+import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.unit.TestRecord
 import java.util.concurrent.CopyOnWriteArrayList
 

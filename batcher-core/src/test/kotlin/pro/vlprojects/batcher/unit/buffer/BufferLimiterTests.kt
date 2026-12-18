@@ -1,10 +1,10 @@
-package pro.vlprojects.batcher.unit.accept
+package pro.vlprojects.batcher.unit.buffer
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import pro.vlprojects.batcher.accept.limiter.RecordCountCapacityLimiter
+import pro.vlprojects.batcher.buffer.limiter.RecordCountCapacityLimiter
 import pro.vlprojects.batcher.unit.TestRecord
 
 class BufferLimiterTests {
