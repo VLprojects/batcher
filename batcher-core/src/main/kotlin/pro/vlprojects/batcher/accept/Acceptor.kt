@@ -8,8 +8,12 @@ import pro.vlprojects.batcher.accept.limiter.BufferLimiter
 public class Acceptor<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val limiters: List<BufferLimiter<R>>,
-    private val backPressure: AcceptBackPressure<R>,
+    private val backPressures: List<AcceptBackPressure<R>>,
 ) {
+
+    init {
+        require(backPressures.isNotEmpty()) { "Acceptor needs at least one back pressure" }
+    }
 
     public fun open(): Unit = buffer.open()
 
@@ -18,9 +22,18 @@ public class Acceptor<R : Record<*>>(
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
     public fun accept(records: Collection<R>): Unit = when {
-        isWithinLimits(records) -> buffer.add(records)
-        else -> backPressure.handle(records)
+        hasBufferCapacityFor(records) -> buffer.add(records)
+        else -> applyBackPressure(records)
     }
 
-    private fun isWithinLimits(records: Collection<R>) = limiters.all { limiter -> limiter.hasCapacityFor(records) }
+    private fun hasBufferCapacityFor(records: Collection<R>) = limiters.all { limiter ->
+        limiter.hasCapacityFor(records)
+    }
+
+    private fun applyBackPressure(records: Collection<R>) = backPressures
+        .firstOrNull { backPressure -> backPressure.isApplicable(records) }
+        .let { backPressure ->
+            checkNotNull(backPressure) { "No back pressure is applicable, [records: ${records.size}]" }
+        }
+        .handle(records)
 }
