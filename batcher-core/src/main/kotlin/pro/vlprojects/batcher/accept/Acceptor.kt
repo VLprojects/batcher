@@ -27,19 +27,19 @@ public class Acceptor<R : Record<*>>(
         val offered = buffer.offer(records)
 
         if (!offered) {
-            applyBackPressure(records)
+            applyBackPressures(records)
         }
     }
 
-    private fun applyBackPressure(records: Collection<R>) {
-        val handled = backPressures.any { backPressure -> tryHandle(backPressure, records) }
+    private fun applyBackPressures(records: Collection<R>) {
+        val handled = backPressures.any { backPressure -> applyBackPressure(backPressure, records) }
 
         if (!handled) {
             throw RecordsNotAcceptedException(records.size)
         }
     }
 
-    private fun tryHandle(backPressure: AcceptBackPressure<R>, records: Collection<R>) = try {
+    private fun applyBackPressure(backPressure: AcceptBackPressure<R>, records: Collection<R>) = try {
         backPressure.handle(records)
         true
     } catch (failure: Exception) {
