@@ -29,7 +29,7 @@ public class DispatchScheduler(
 
     public fun start(dispatch: () -> Unit): Unit = lock.withLock {
         status = status.transit(to = LifecycleStatus.PROCESSING)
-        val task = Runnable { dispatchSafely(dispatch) }
+        val task = Runnable { dispatchOnSchedule(dispatch) }
         val delay = interval.toNanos()
         executor.scheduleWithFixedDelay(task, delay, delay, TimeUnit.NANOSECONDS)
     }
@@ -41,12 +41,17 @@ public class DispatchScheduler(
     }
 
     // A throw would cancel every later run of the schedule.
-    private fun dispatchSafely(dispatch: () -> Unit) {
-        runCatching(dispatch).onFailure(::logFailure)
-    }
+    private fun dispatchOnSchedule(dispatch: () -> Unit) = runCatching(dispatch).onFailure(::handleFailure)
 
-    private fun logFailure(failure: Throwable) = logger
-        .atError()
-        .setCause(failure)
-        .log { "Scheduled dispatch failed" }
+    private fun handleFailure(failure: Throwable) {
+        // The catch cleared the flag: whoever interrupted the thread must still see it.
+        if (failure is InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+
+        logger
+            .atError()
+            .setCause(failure)
+            .log { "Scheduled dispatch failed" }
+    }
 }
