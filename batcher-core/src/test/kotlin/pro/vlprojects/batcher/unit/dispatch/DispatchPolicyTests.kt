@@ -13,29 +13,35 @@ class DispatchPolicyTests {
 
     @Test
     fun `the size policy is ready on the record that fills a batch`() {
-        val policy = SizeDispatchPolicy(batchSize = 2)
-
-        assertFalse(policy.isReady(FixedBufferUsage(recordCount = 1)))
-        assertTrue(policy.isReady(FixedBufferUsage(recordCount = 2)))
-        assertTrue(policy.isReady(FixedBufferUsage(recordCount = 3)))
+        assertFalse(SizeDispatchPolicy(FixedBufferUsage(recordCount = 1), batchSize = 2).isReady())
+        assertTrue(SizeDispatchPolicy(FixedBufferUsage(recordCount = 2), batchSize = 2).isReady())
+        assertTrue(SizeDispatchPolicy(FixedBufferUsage(recordCount = 3), batchSize = 2).isReady())
     }
 
     @Test
     fun `the duration policy is ready once the oldest record has waited the max duration`() {
-        val policy = DurationDispatchPolicy(maxDuration = Duration.ofSeconds(1))
+        val maxDuration = Duration.ofSeconds(1)
 
-        assertFalse(policy.isReady(FixedBufferUsage(maxRecordWait = Duration.ofMillis(999))))
-        assertTrue(policy.isReady(FixedBufferUsage(maxRecordWait = Duration.ofSeconds(1))))
-        assertTrue(policy.isReady(FixedBufferUsage(maxRecordWait = Duration.ofSeconds(2))))
+        assertFalse(
+            DurationDispatchPolicy(FixedBufferUsage(maxRecordWait = Duration.ofMillis(999)), maxDuration).isReady(),
+        )
+        assertTrue(
+            DurationDispatchPolicy(FixedBufferUsage(maxRecordWait = Duration.ofSeconds(1)), maxDuration).isReady(),
+        )
+        assertTrue(
+            DurationDispatchPolicy(FixedBufferUsage(maxRecordWait = Duration.ofSeconds(2)), maxDuration).isReady(),
+        )
     }
 
     @Test
     fun `a batch size must be positive`() {
-        assertThrows<IllegalArgumentException> { SizeDispatchPolicy(batchSize = 0) }
+        assertThrows<IllegalArgumentException> { SizeDispatchPolicy(FixedBufferUsage(), batchSize = 0) }
     }
 
     @Test
     fun `a max duration must be positive`() {
-        assertThrows<IllegalArgumentException> { DurationDispatchPolicy(maxDuration = Duration.ZERO) }
+        assertThrows<IllegalArgumentException> {
+            DurationDispatchPolicy(FixedBufferUsage(), maxDuration = Duration.ZERO)
+        }
     }
 }

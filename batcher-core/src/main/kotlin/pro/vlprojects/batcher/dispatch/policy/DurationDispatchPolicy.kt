@@ -4,8 +4,9 @@ import pro.vlprojects.batcher.accept.usage.RecordWaitUsage
 import java.time.Duration
 
 public class DurationDispatchPolicy(
+    private val usage: RecordWaitUsage,
     public val maxDuration: Duration,
-) : DispatchPolicy<RecordWaitUsage> {
+) : DispatchPolicy {
 
     override val name: String = "duration"
 
@@ -13,7 +14,7 @@ public class DurationDispatchPolicy(
         require(maxDuration.isPositive) { "Max duration must be positive, [maxDuration: $maxDuration]" }
     }
 
-    override fun isReady(usage: RecordWaitUsage): Boolean = usage.measureMaxRecordWait() >= maxDuration
+    override fun isReady(): Boolean = usage.measureMaxRecordWait() >= maxDuration
 
     override fun toString(): String = "DurationDispatchPolicy[maxDuration: $maxDuration]"
 }

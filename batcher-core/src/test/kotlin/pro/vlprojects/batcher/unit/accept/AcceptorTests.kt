@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.accept.backpressure.BufferLimitExceededException
-import pro.vlprojects.batcher.accept.limit.CapacityLimit
+import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
 import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
 
@@ -17,13 +17,13 @@ class AcceptorTests {
         override fun countRecords() = buffer.added.size
     }
 
-    private val limit = CapacityLimit(capacity = 2)
+    private val limiter = CapacityLimiter(usage, capacity = 2)
 
     private val backPressure = RecordingBackPressure()
 
     @Test
     fun `records under the limit go to the buffer`() {
-        val acceptor = Acceptor(buffer, usage, listOf(limit), backPressure)
+        val acceptor = Acceptor(buffer, listOf(limiter), backPressure)
         val records = listOf(TestRecord("first"), TestRecord("second"))
 
         acceptor.accept(records)
@@ -34,18 +34,18 @@ class AcceptorTests {
 
     @Test
     fun `the records past the limit go to the back pressure in one call`() {
-        val acceptor = Acceptor(buffer, usage, listOf(limit), backPressure)
+        val acceptor = Acceptor(buffer, listOf(limiter), backPressure)
         val records = listOf(TestRecord("first"), TestRecord("second"), TestRecord("third"), TestRecord("fourth"))
 
         acceptor.accept(records)
 
         assertEquals(records.take(2), buffer.added)
-        assertEquals(listOf(records.drop(2) to limit), backPressure.handled)
+        assertEquals(listOf(records.drop(2) to limiter), backPressure.handled)
     }
 
     @Test
     fun `the acceptor takes records again as soon as the buffer is freed`() {
-        val acceptor = Acceptor(buffer, usage, listOf(limit), backPressure)
+        val acceptor = Acceptor(buffer, listOf(limiter), backPressure)
         acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
         buffer.added.clear()
 
@@ -56,13 +56,13 @@ class AcceptorTests {
 
     @Test
     fun `by default the records past the limit are rejected to the caller`() {
-        val acceptor = Acceptor(buffer, usage, listOf(limit))
+        val acceptor = Acceptor(buffer, listOf(limiter))
 
         val failure = assertThrows<BufferLimitExceededException> {
             acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
         }
 
-        assertEquals(limit, failure.limit)
+        assertEquals(limiter, failure.limiter)
         assertEquals(1, failure.recordCount)
     }
 }

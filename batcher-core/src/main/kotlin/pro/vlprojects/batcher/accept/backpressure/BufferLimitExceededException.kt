@@ -1,8 +1,8 @@
 package pro.vlprojects.batcher.accept.backpressure
 
-import pro.vlprojects.batcher.accept.limit.BufferLimit
+import pro.vlprojects.batcher.accept.limiter.BufferLimiter
 
 public class BufferLimitExceededException(
-    public val limit: BufferLimit<*>,
+    public val limiter: BufferLimiter,
     public val recordCount: Int,
-) : RuntimeException("Buffer limit is exceeded, [limit: ${limit.name}, records: $recordCount]")
+) : RuntimeException("Buffer limit is exceeded, [limiter: ${limiter.name}, records: $recordCount]")

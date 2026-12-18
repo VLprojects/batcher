@@ -3,14 +3,12 @@ package pro.vlprojects.batcher.accept
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
 import pro.vlprojects.batcher.accept.backpressure.RejectBackPressure
-import pro.vlprojects.batcher.accept.limit.BufferLimit
-import pro.vlprojects.batcher.accept.usage.BufferUsage
+import pro.vlprojects.batcher.accept.limiter.BufferLimiter
 
 // Limits are soft: callers on other threads may each pass the check and overshoot by a record.
-public class Acceptor<R : Record<*>, U : BufferUsage>(
+public class Acceptor<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
-    private val usage: U,
-    private val limits: List<BufferLimit<U>>,
+    private val limiters: List<BufferLimiter>,
     private val backPressure: AcceptBackPressure<R> = RejectBackPressure,
 ) {
 
@@ -22,10 +20,10 @@ public class Acceptor<R : Record<*>, U : BufferUsage>(
 
     public fun accept(records: Collection<R>) {
         records.forEachIndexed { index, record ->
-            val limit = resolveExceededLimit()
+            val limiter = resolveExceededLimiter()
 
-            if (limit != null) {
-                backPressure.handle(records.drop(index), limit)
+            if (limiter != null) {
+                backPressure.handle(records.drop(index), limiter)
 
                 return
             }
@@ -34,5 +32,5 @@ public class Acceptor<R : Record<*>, U : BufferUsage>(
         }
     }
 
-    private fun resolveExceededLimit() = limits.firstOrNull { limit -> limit.isExceeded(usage) }
+    private fun resolveExceededLimiter() = limiters.firstOrNull(BufferLimiter::isExceeded)
 }
