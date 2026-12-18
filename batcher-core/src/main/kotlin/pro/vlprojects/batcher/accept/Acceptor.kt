@@ -2,14 +2,13 @@ package pro.vlprojects.batcher.accept
 
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
-import pro.vlprojects.batcher.accept.backpressure.RejectBackPressure
 import pro.vlprojects.batcher.accept.limiter.BufferLimiter
 
 // Limits are soft: callers on other threads may each pass the check and overshoot by their records.
 public class Acceptor<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val limiters: List<BufferLimiter<R>>,
-    private val backPressure: AcceptBackPressure<R> = RejectBackPressure,
+    private val backPressure: AcceptBackPressure<R>,
 ) {
 
     public fun open(): Unit = buffer.open()
@@ -18,12 +17,10 @@ public class Acceptor<R : Record<*>>(
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
-    public fun accept(records: Collection<R>) {
-        when {
-            hasCapacityFor(records) -> buffer.add(records)
-            else -> backPressure.handle(records)
-        }
+    public fun accept(records: Collection<R>): Unit = when {
+        isWithinLimits(records) -> buffer.add(records)
+        else -> backPressure.handle(records)
     }
 
-    private fun hasCapacityFor(records: Collection<R>) = limiters.all { limiter -> limiter.hasCapacityFor(records) }
+    private fun isWithinLimits(records: Collection<R>) = limiters.all { limiter -> limiter.hasCapacityFor(records) }
 }

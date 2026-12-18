@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.accept.backpressure.BufferLimitExceededException
+import pro.vlprojects.batcher.accept.backpressure.RejectBackPressure
 import pro.vlprojects.batcher.accept.limiter.CapacityLimiter
 import pro.vlprojects.batcher.accept.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
@@ -67,8 +68,8 @@ class AcceptorTests {
     }
 
     @Test
-    fun `by default the records that do not fit are rejected to the caller`() {
-        val acceptor = Acceptor(buffer, listOf(limiter))
+    fun `the reject back pressure hands the records that do not fit back to the caller`() {
+        val acceptor = Acceptor(buffer, listOf(limiter), RejectBackPressure)
 
         val failure = assertThrows<BufferLimitExceededException> {
             acceptor.accept(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
