@@ -4,7 +4,6 @@ import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
 
-// The capacity check and the add are apart: callers on other threads may each overshoot it by their records.
 public class Acceptor<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val backPressures: List<AcceptBackPressure<R>>,
@@ -18,9 +17,10 @@ public class Acceptor<R : Record<*>>(
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 
-    public fun accept(records: Collection<R>): Unit = when {
-        buffer.hasCapacityFor(records) -> buffer.add(records)
-        else -> applyBackPressure(records)
+    public fun accept(records: Collection<R>) {
+        if (!buffer.offer(records)) {
+            applyBackPressure(records)
+        }
     }
 
     private fun applyBackPressure(records: Collection<R>) {

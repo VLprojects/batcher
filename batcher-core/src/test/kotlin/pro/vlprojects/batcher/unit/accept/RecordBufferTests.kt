@@ -1,18 +1,19 @@
 package pro.vlprojects.batcher.unit.accept
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecordBufferTests {
 
     @Test
-    fun `a collection is added record by record in its order`() {
-        val buffer = RecordingBuffer()
-        val records = listOf(TestRecord("first"), TestRecord("second"))
+    fun `a single record is offered as a collection of one`() {
+        val buffer = RecordingBuffer(capacity = 1)
 
-        buffer.add(records)
-
-        assertEquals(records, buffer.added)
+        assertTrue(buffer.offer(TestRecord("first")))
+        assertFalse(buffer.offer(TestRecord("second")))
+        assertEquals(listOf(TestRecord("first")), buffer.added)
     }
 }

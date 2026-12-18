@@ -3,18 +3,17 @@ package pro.vlprojects.batcher.accept
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 
-// Must be thread-safe: add, pull and acknowledge come from different threads.
+// Must be thread-safe: offer, pull and acknowledge come from different threads.
 public interface RecordBuffer<R : Record<*>> {
 
     public fun open()
 
     public fun close()
 
-    public fun hasCapacityFor(records: Collection<R>): Boolean
+    // All or nothing in one step: false leaves the buffer as it was.
+    public fun offer(records: Collection<R>): Boolean
 
-    public fun add(record: R)
-
-    public fun add(records: Collection<R>): Unit = records.forEach(::add)
+    public fun offer(record: R): Boolean = listOf(record).let(::offer)
 
     public fun pull(): List<Batch<R>>
 
