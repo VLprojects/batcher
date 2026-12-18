@@ -1,0 +1,35 @@
+package pro.vlprojects.batcher.unit.dispatch
+
+import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.accept.RecordBuffer
+import pro.vlprojects.batcher.unit.TestRecord
+import java.util.concurrent.CopyOnWriteArrayList
+
+class DispatchingBuffer(
+    vararg batches: Batch<TestRecord>,
+) : RecordBuffer<TestRecord> {
+
+    val unacknowledged = CopyOnWriteArrayList(batches.toList())
+
+    var pulls = 0
+
+    var flushes = 0
+
+    override fun open() {}
+
+    override fun close() {}
+
+    override fun offer(records: Collection<TestRecord>) = false
+
+    override fun pull() = unacknowledged
+        .toList()
+        .also { pulls++ }
+
+    override fun flush() = unacknowledged
+        .toList()
+        .also { flushes++ }
+
+    override fun acknowledge(batch: Batch<TestRecord>) {
+        unacknowledged.remove(batch)
+    }
+}

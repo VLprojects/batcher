@@ -84,6 +84,16 @@ public abstract interface class pro/vlprojects/batcher/accept/usage/RecordWaitUs
 	public abstract fun measureMaxRecordWait ()Ljava/time/Duration;
 }
 
+public abstract interface class pro/vlprojects/batcher/dispatch/BatchDispatchedListener {
+	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
+}
+
+public final class pro/vlprojects/batcher/dispatch/Dispatcher {
+	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;Ljava/util/List;Ljava/time/Duration;)V
+	public final fun close ()V
+	public final fun open ()V
+}
+
 public abstract interface class pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isReady ()Z
