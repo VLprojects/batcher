@@ -1,11 +1,11 @@
-package pro.vlprojects.batcher.dispatch.policy
+package pro.vlprojects.batcher.dispatch.eviction
 
 import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 
-public class SizeDispatchPolicy(
+public class SizeEvictionPolicy(
     private val usage: RecordCountUsage,
     public val batchSize: Int,
-) : DispatchPolicy {
+) : EvictionPolicy {
 
     override val name: String = "size"
 
@@ -15,5 +15,5 @@ public class SizeDispatchPolicy(
 
     override fun isReady(): Boolean = usage.countRecords() >= batchSize
 
-    override fun toString(): String = "SizeDispatchPolicy[batchSize: $batchSize]"
+    override fun toString(): String = "SizeEvictionPolicy[batchSize: $batchSize]"
 }

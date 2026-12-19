@@ -1,12 +1,12 @@
-package pro.vlprojects.batcher.dispatch.policy
+package pro.vlprojects.batcher.dispatch.eviction
 
 import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
 import java.time.Duration
 
-public class DurationDispatchPolicy(
+public class DurationEvictionPolicy(
     private val usage: RecordWaitUsage,
     public val maxDuration: Duration,
-) : DispatchPolicy {
+) : EvictionPolicy {
 
     override val name: String = "duration"
 
@@ -16,5 +16,5 @@ public class DurationDispatchPolicy(
 
     override fun isReady(): Boolean = usage.measureMaxRecordWait() >= maxDuration
 
-    override fun toString(): String = "DurationDispatchPolicy[maxDuration: $maxDuration]"
+    override fun toString(): String = "DurationEvictionPolicy[maxDuration: $maxDuration]"
 }

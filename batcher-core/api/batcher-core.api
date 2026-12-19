@@ -128,12 +128,7 @@ public final class pro/vlprojects/batcher/dispatch/Dispatcher {
 	public final fun stop ()V
 }
 
-public abstract interface class pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
-	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isReady ()Z
-}
-
-public final class pro/vlprojects/batcher/dispatch/policy/DurationDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+public final class pro/vlprojects/batcher/dispatch/eviction/DurationEvictionPolicy : pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
 	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/RecordWaitUsage;Ljava/time/Duration;)V
 	public final fun getMaxDuration ()Ljava/time/Duration;
 	public fun getName ()Ljava/lang/String;
@@ -141,7 +136,12 @@ public final class pro/vlprojects/batcher/dispatch/policy/DurationDispatchPolicy
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class pro/vlprojects/batcher/dispatch/policy/SizeDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+public abstract interface class pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun isReady ()Z
+}
+
+public final class pro/vlprojects/batcher/dispatch/eviction/SizeEvictionPolicy : pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
 	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/RecordCountUsage;I)V
 	public final fun getBatchSize ()I
 	public fun getName ()Ljava/lang/String;

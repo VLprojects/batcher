@@ -1,10 +1,10 @@
 package pro.vlprojects.batcher.unit.dispatch
 
-import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
+import pro.vlprojects.batcher.dispatch.eviction.EvictionPolicy
 
-class FixedDispatchPolicy(
+class FixedEvictionPolicy(
     private val ready: Boolean,
-) : DispatchPolicy {
+) : EvictionPolicy {
 
     override val name = "fixed"
 
