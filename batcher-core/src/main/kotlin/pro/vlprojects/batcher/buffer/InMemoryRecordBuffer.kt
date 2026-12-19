@@ -13,7 +13,7 @@ import kotlin.concurrent.withLock
 public class InMemoryRecordBuffer<R : Record<*>>(
     public val batchSize: Int,
     private val usages: List<BufferUsage<R, *>>,
-    private val admissionPolicies: List<AdmissionPolicy<R>>,
+    private val policies: List<AdmissionPolicy<R>>,
 ) : RecordBuffer<R> {
 
     private val logger = LoggerFactory.getLogger(InMemoryRecordBuffer::class.java)
@@ -45,7 +45,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     override fun offer(records: Collection<R>): Boolean = lock.withLock {
         checkProcessing()
 
-        val admitted = admissionPolicies.all { policy -> policy.admits(records) }
+        val admitted = policies.all { policy -> policy.admits(records) }
 
         if (admitted) {
             queue.addAll(records)
