@@ -78,9 +78,6 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         pulledBatchSizes.remove(batch.id)
     }
 
-    override fun toString(): String =
-        "InMemoryRecordBuffer[batchSize: $batchSize, admissionPolicies: $admissionPolicies]"
-
     private fun checkProcessing() = check(status.isProcessing()) {
         "Record buffer is not processing, [status: $status]"
     }

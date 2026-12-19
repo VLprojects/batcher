@@ -9,6 +9,4 @@ public class ThresholdEvictionPolicy<V : Comparable<V>>(
 ) : EvictionPolicy {
 
     override fun isEvictionRequired(): Boolean = usage.measure() >= threshold
-
-    override fun toString(): String = "ThresholdEvictionPolicy[name: $name, threshold: $threshold]"
 }
