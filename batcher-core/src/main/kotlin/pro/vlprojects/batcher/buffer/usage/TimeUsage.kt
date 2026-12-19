@@ -33,6 +33,7 @@ public class TimeUsage(
     }
 
     override fun track(add: Collection<Record<*>>, remove: Collection<Record<*>>) {
+
         add
             .map(Record<*>::acceptedAt)
             .forEach(acceptanceTimes::add)
