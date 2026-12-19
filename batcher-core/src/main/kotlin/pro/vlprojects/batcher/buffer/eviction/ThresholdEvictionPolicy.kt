@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.buffer.eviction
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
+import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.buffer.usage.BufferUsage
 
 public class ThresholdEvictionPolicy<V : Comparable<V>>(
@@ -13,5 +14,5 @@ public class ThresholdEvictionPolicy<V : Comparable<V>>(
 
     override fun isEvictionRequired(): Boolean = usage.measure() >= threshold
 
-    override fun <R : Record<*>> evict(pull: (partial: Boolean) -> List<Batch<R>>): List<Batch<R>> = pull(partial)
+    override fun <R : Record<*>> evict(buffer: RecordBuffer<R>): List<Batch<R>> = buffer.pull(partial)
 }

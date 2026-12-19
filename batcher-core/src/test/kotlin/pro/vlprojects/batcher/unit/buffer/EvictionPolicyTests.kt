@@ -4,9 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.eviction.ThresholdEvictionPolicy
-import pro.vlprojects.batcher.unit.TestRecord
+import pro.vlprojects.batcher.unit.dispatch.DispatchingBuffer
 import java.time.Duration
 
 class EvictionPolicyTests {
@@ -26,13 +25,12 @@ class EvictionPolicyTests {
 
     @Test
     fun `the threshold policy pulls partial only when told to`() {
-        val pulls = mutableListOf<Boolean>()
-        val pull = { partial: Boolean -> emptyList<Batch<TestRecord>>().also { pulls.add(partial) } }
+        val buffer = DispatchingBuffer()
 
-        createSizePolicy(usage = 2).evict(pull)
-        createDurationPolicy(usage = Duration.ofSeconds(1)).evict(pull)
+        createSizePolicy(usage = 2).evict(buffer)
+        createDurationPolicy(usage = Duration.ofSeconds(1)).evict(buffer)
 
-        assertEquals(listOf(false, true), pulls)
+        assertEquals(listOf(false, true), buffer.pulls)
     }
 
     private fun createSizePolicy(usage: Int) =

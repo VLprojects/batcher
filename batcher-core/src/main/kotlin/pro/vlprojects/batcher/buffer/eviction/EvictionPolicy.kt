@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.buffer.eviction
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
+import pro.vlprojects.batcher.buffer.RecordBuffer
 
 public interface EvictionPolicy {
 
@@ -9,5 +10,5 @@ public interface EvictionPolicy {
 
     public fun isEvictionRequired(): Boolean
 
-    public fun <R : Record<*>> evict(pull: (partial: Boolean) -> List<Batch<R>>): List<Batch<R>>
+    public fun <R : Record<*>> evict(buffer: RecordBuffer<R>): List<Batch<R>>
 }

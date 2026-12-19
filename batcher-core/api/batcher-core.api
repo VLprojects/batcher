@@ -92,14 +92,14 @@ public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPoli
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
-	public abstract fun evict (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public abstract fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isEvictionRequired ()Z
 }
 
 public final class pro/vlprojects/batcher/buffer/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
 	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;Z)V
-	public fun evict (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public final fun getPartial ()Z
 	public final fun getThreshold ()Ljava/lang/Comparable;

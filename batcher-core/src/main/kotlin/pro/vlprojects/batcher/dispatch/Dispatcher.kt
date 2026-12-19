@@ -46,7 +46,7 @@ public class Dispatcher<R : Record<*>>(
 
         policies
             .firstOrNull(EvictionPolicy::isEvictionRequired)
-            ?.evict(buffer::pull)
+            ?.evict(buffer)
             ?.forEach(::broadcast)
     }
 

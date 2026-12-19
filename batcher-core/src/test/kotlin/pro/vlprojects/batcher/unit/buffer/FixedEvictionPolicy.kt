@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.unit.buffer
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
+import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 
 class FixedEvictionPolicy(
@@ -13,5 +14,5 @@ class FixedEvictionPolicy(
 
     override fun isEvictionRequired() = required
 
-    override fun <R : Record<*>> evict(pull: (partial: Boolean) -> List<Batch<R>>) = pull(partial)
+    override fun <R : Record<*>> evict(buffer: RecordBuffer<R>) = buffer.pull(partial)
 }
