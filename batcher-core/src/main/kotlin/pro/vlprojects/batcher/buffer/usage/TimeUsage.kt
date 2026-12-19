@@ -33,8 +33,14 @@ public class TimeUsage(
     }
 
     override fun track(add: Collection<Record<*>>, remove: Collection<Record<*>>) {
-        add.forEach { record -> acceptanceTimes.add(record.acceptedAt) }
-        remove.forEach { record -> acceptanceTimes.remove(record.acceptedAt) }
+        add
+            .map(Record<*>::acceptedAt)
+            .forEach(acceptanceTimes::add)
+
+        remove
+            .map(Record<*>::acceptedAt)
+            .forEach(acceptanceTimes::remove)
+
         acceptanceTimes
             .firstOrNull()
             .also(earliestAcceptanceTime::set)
