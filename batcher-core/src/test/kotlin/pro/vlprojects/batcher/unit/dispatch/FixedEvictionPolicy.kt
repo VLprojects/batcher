@@ -8,5 +8,5 @@ class FixedEvictionPolicy(
 
     override val name = "fixed"
 
-    override fun isReady() = ready
+    override fun isEvictionRequired() = ready
 }

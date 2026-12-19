@@ -142,14 +142,14 @@ public final class pro/vlprojects/batcher/dispatch/Dispatcher {
 
 public abstract interface class pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isReady ()Z
+	public abstract fun isEvictionRequired ()Z
 }
 
 public final class pro/vlprojects/batcher/dispatch/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
 	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
 	public fun getName ()Ljava/lang/String;
 	public final fun getThreshold ()Ljava/lang/Comparable;
-	public fun isReady ()Z
+	public fun isEvictionRequired ()Z
 	public fun toString ()Ljava/lang/String;
 }
 

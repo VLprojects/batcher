@@ -4,5 +4,5 @@ public interface EvictionPolicy {
 
     public val name: String
 
-    public fun isReady(): Boolean
+    public fun isEvictionRequired(): Boolean
 }

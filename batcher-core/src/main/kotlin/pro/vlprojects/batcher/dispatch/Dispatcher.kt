@@ -44,7 +44,7 @@ public class Dispatcher<R : Record<*>>(
             return
         }
 
-        if (policies.none(EvictionPolicy::isReady)) {
+        if (policies.none(EvictionPolicy::isEvictionRequired)) {
             return
         }
 
