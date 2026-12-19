@@ -7,13 +7,7 @@ public interface BufferUsage<in R : Record<*>, out V> {
 
     public fun measure(): V
 
-    public fun estimate(
-        add: Collection<R> = emptyList(),
-        remove: Collection<R> = emptyList(),
-    ): V
+    public fun estimate(add: Collection<R> = emptyList(), remove: Collection<R> = emptyList()): V
 
-    public fun track(
-        add: Collection<R> = emptyList(),
-        remove: Collection<R> = emptyList(),
-    )
+    public fun track(add: Collection<R> = emptyList(), remove: Collection<R> = emptyList())
 }

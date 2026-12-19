@@ -19,10 +19,7 @@ public class RecordWaitUsage(
         .get()
         .let(::measureWait)
 
-    override fun estimate(
-        add: Collection<Record<*>>,
-        remove: Collection<Record<*>>,
-    ): Duration {
+    override fun estimate(add: Collection<Record<*>>, remove: Collection<Record<*>>): Duration {
         val oldestLeft = remove
             .map(Record<*>::acceptedAt)
             .let(acceptedAts::firstOrNullAfterRemoving)
@@ -33,10 +30,7 @@ public class RecordWaitUsage(
             .let(::measureWait)
     }
 
-    override fun track(
-        add: Collection<Record<*>>,
-        remove: Collection<Record<*>>,
-    ) {
+    override fun track(add: Collection<Record<*>>, remove: Collection<Record<*>>) {
         add.forEach { record -> acceptedAts.add(record.acceptedAt) }
         remove.forEach { record -> acceptedAts.remove(record.acceptedAt) }
         oldestAcceptedAt.set(acceptedAts.firstOrNull())
