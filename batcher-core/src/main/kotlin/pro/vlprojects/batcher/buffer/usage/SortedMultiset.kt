@@ -8,23 +8,29 @@ internal class SortedMultiset<E : Comparable<E>> {
     private val occurrences = TreeMap<E, Int>()
 
     fun add(element: E) {
-        occurrences.merge(element, 1, Int::plus)
+        occurrences[element] = occurrences.getOrDefault(element, 0) + 1
     }
 
     fun remove(element: E) {
-        occurrences.computeIfPresent(element) { _, count -> (count - 1).takeIf { left -> left > 0 } }
+        val count = occurrences.getValue(element)
+
+        if (count > 1) {
+            occurrences[element] = count - 1
+        } else {
+            occurrences.remove(element)
+        }
     }
 
     fun firstOrNull(): E? = occurrences.firstEntry()?.key
 
     fun firstOrNullAfterRemoving(elements: Collection<E>): E? {
-        val removed = elements
+        val removedCounts = elements
             .groupingBy { element -> element }
             .eachCount()
 
-        return occurrences
-            .entries
-            .firstOrNull { (element, count) -> count > removed.getOrDefault(element, 0) }
-            ?.key
+        return occurrences.keys.firstOrNull { element -> hasOccurrencesLeft(element, removedCounts) }
     }
+
+    private fun hasOccurrencesLeft(element: E, removedCounts: Map<E, Int>) =
+        occurrences.getValue(element) > removedCounts.getOrDefault(element, 0)
 }
