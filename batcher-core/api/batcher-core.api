@@ -91,14 +91,6 @@ public final class pro/vlprojects/batcher/buffer/admission/CountAdmissionPolicy 
 	public fun isExceeded ()Z
 }
 
-public final class pro/vlprojects/batcher/buffer/admission/MemorySizeAdmissionPolicy : pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/MemorySizeUsage;J)V
-	public fun admits (Ljava/util/Collection;)Z
-	public final fun getCapacity ()J
-	public fun getName ()Ljava/lang/String;
-	public fun isExceeded ()Z
-}
-
 public final class pro/vlprojects/batcher/buffer/admission/TimeAdmissionPolicy : pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
 	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/TimeUsage;Ljava/time/Duration;)V
 	public fun admits (Ljava/util/Collection;)Z
@@ -119,14 +111,6 @@ public abstract interface class pro/vlprojects/batcher/buffer/eviction/EvictionP
 	public abstract fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isEvictionRequired ()Z
-}
-
-public final class pro/vlprojects/batcher/buffer/eviction/MemorySizeEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/MemorySizeUsage;J)V
-	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
-	public fun getName ()Ljava/lang/String;
-	public final fun getThreshold ()J
-	public fun isEvictionRequired ()Z
 }
 
 public final class pro/vlprojects/batcher/buffer/eviction/TimeEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
@@ -150,15 +134,6 @@ public final class pro/vlprojects/batcher/buffer/usage/CountUsage : pro/vlprojec
 	public fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Integer;
 	public synthetic fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
 	public fun measure ()Ljava/lang/Integer;
-	public synthetic fun measure ()Ljava/lang/Object;
-	public fun track (Ljava/util/Collection;Ljava/util/Collection;)V
-}
-
-public final class pro/vlprojects/batcher/buffer/usage/MemorySizeUsage : pro/vlprojects/batcher/buffer/usage/BufferUsage {
-	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Long;
-	public synthetic fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
-	public fun measure ()Ljava/lang/Long;
 	public synthetic fun measure ()Ljava/lang/Object;
 	public fun track (Ljava/util/Collection;Ljava/util/Collection;)V
 }
