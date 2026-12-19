@@ -11,7 +11,7 @@ import kotlin.concurrent.withLock
 
 public class Dispatcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
-    private val evictionPolicies: List<EvictionPolicy>,
+    private val policies: List<EvictionPolicy>,
     private val listeners: List<BatchListener<R>>,
     // Null when the caller schedules the dispatch itself.
     private val scheduler: DispatchScheduler?,
@@ -44,7 +44,7 @@ public class Dispatcher<R : Record<*>>(
             return
         }
 
-        if (evictionPolicies.none(EvictionPolicy::isReady)) {
+        if (policies.none(EvictionPolicy::isReady)) {
             return
         }
 

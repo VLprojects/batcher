@@ -10,8 +10,8 @@ class SortedMultisetTests {
     @Test
     fun `the first element is the least one`() {
         val multiset = SortedMultiset<Int>().apply {
-            add(3, occurrences = 1)
-            add(1, occurrences = 1)
+            add(3)
+            add(1)
         }
 
         assertEquals(1, multiset.firstOrNull())
@@ -20,15 +20,16 @@ class SortedMultisetTests {
     @Test
     fun `an element stays until its last occurrence is removed`() {
         val multiset = SortedMultiset<Int>().apply {
-            add(1, occurrences = 2)
-            add(2, occurrences = 1)
+            add(1)
+            add(1)
+            add(2)
         }
 
-        multiset.remove(1, occurrences = 1)
+        multiset.remove(1)
 
         assertEquals(1, multiset.firstOrNull())
 
-        multiset.remove(1, occurrences = 1)
+        multiset.remove(1)
 
         assertEquals(2, multiset.firstOrNull())
     }
@@ -41,13 +42,14 @@ class SortedMultisetTests {
     @Test
     fun `the first element after removing is found without removing`() {
         val multiset = SortedMultiset<Int>().apply {
-            add(1, occurrences = 2)
-            add(2, occurrences = 1)
+            add(1)
+            add(1)
+            add(2)
         }
 
-        assertEquals(1, multiset.firstOrNullAfterRemoving(mapOf(1 to 1)))
-        assertEquals(2, multiset.firstOrNullAfterRemoving(mapOf(1 to 2)))
-        assertNull(multiset.firstOrNullAfterRemoving(mapOf(1 to 2, 2 to 1)))
+        assertEquals(1, multiset.firstOrNullAfterRemoving(listOf(1)))
+        assertEquals(2, multiset.firstOrNullAfterRemoving(listOf(1, 1)))
+        assertNull(multiset.firstOrNullAfterRemoving(listOf(1, 1, 2)))
         assertEquals(1, multiset.firstOrNull())
     }
 }

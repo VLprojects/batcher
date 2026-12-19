@@ -11,7 +11,7 @@ public class CapacityAdmissionPolicy<R : Record<*>, V : Comparable<V>>(
 
     override fun isExceeded(): Boolean = usage.measure() > capacity
 
-    override fun admits(records: Collection<R>): Boolean = usage.estimate(adding = records) <= capacity
+    override fun admits(records: Collection<R>): Boolean = usage.estimate(add = records) <= capacity
 
     override fun toString(): String = "CapacityAdmissionPolicy[name: $name, capacity: $capacity]"
 }

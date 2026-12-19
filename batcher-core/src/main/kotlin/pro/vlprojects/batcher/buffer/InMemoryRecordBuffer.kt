@@ -49,7 +49,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
         if (admitted) {
             queue.addAll(records)
-            usages.forEach { usage -> usage.track(adding = records) }
+            usages.forEach { usage -> usage.track(add = records) }
         }
 
         admitted
@@ -73,13 +73,12 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         val from = resolveOffset(batch.id)
         val records = queue.subList(from, from + size)
 
-        usages.forEach { usage -> usage.track(removing = records) }
+        usages.forEach { usage -> usage.track(remove = records) }
         records.clear()
         pulledBatchSizes.remove(batch.id)
     }
 
-    override fun toString(): String =
-        "InMemoryRecordBuffer[batchSize: $batchSize, usages: $usages, admissionPolicies: $admissionPolicies]"
+    override fun toString(): String = "InMemoryRecordBuffer[batchSize: $batchSize, admissionPolicies: $admissionPolicies]"
 
     private fun checkProcessing() = check(status.isProcessing()) {
         "Record buffer is not processing, [status: $status]"

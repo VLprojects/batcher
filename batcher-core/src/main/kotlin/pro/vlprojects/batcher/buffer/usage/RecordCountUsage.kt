@@ -10,16 +10,14 @@ public class RecordCountUsage : BufferUsage<Record<*>, Int> {
     override fun measure(): Int = count.get()
 
     override fun estimate(
-        adding: Collection<Record<*>>,
-        removing: Collection<Record<*>>,
-    ): Int = count.get() + adding.size - removing.size
+        add: Collection<Record<*>>,
+        remove: Collection<Record<*>>,
+    ): Int = count.get() + add.size - remove.size
 
     override fun track(
-        adding: Collection<Record<*>>,
-        removing: Collection<Record<*>>,
+        add: Collection<Record<*>>,
+        remove: Collection<Record<*>>,
     ) {
-        count.addAndGet(adding.size - removing.size)
+        count.addAndGet(add.size - remove.size)
     }
-
-    override fun toString(): String = "RecordCountUsage[records: ${count.get()}]"
 }

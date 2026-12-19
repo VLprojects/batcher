@@ -20,13 +20,13 @@ public class RecordWaitUsage(
         .let(::measureWait)
 
     override fun estimate(
-        adding: Collection<Record<*>>,
-        removing: Collection<Record<*>>,
+        add: Collection<Record<*>>,
+        remove: Collection<Record<*>>,
     ): Duration {
-        val oldestLeft = removing
-            .countAcceptedAts()
+        val oldestLeft = remove
+            .map(Record<*>::acceptedAt)
             .let(acceptedAts::firstOrNullAfterRemoving)
-        val oldestAdded = adding.minOfOrNull(Record<*>::acceptedAt)
+        val oldestAdded = add.minOfOrNull(Record<*>::acceptedAt)
 
         return listOfNotNull(oldestLeft, oldestAdded)
             .minOrNull()
@@ -34,23 +34,15 @@ public class RecordWaitUsage(
     }
 
     override fun track(
-        adding: Collection<Record<*>>,
-        removing: Collection<Record<*>>,
+        add: Collection<Record<*>>,
+        remove: Collection<Record<*>>,
     ) {
-        adding
-            .countAcceptedAts()
-            .forEach(acceptedAts::add)
-        removing
-            .countAcceptedAts()
-            .forEach(acceptedAts::remove)
+        add.forEach { record -> acceptedAts.add(record.acceptedAt) }
+        remove.forEach { record -> acceptedAts.remove(record.acceptedAt) }
         oldestAcceptedAt.set(acceptedAts.firstOrNull())
     }
-
-    override fun toString(): String = "RecordWaitUsage[oldestAcceptedAt: ${oldestAcceptedAt.get()}]"
 
     private fun measureWait(acceptedAt: Instant?) = acceptedAt
         ?.let { oldest -> Duration.between(oldest, instantSource.instant()) }
         ?: Duration.ZERO
-
-    private fun Collection<Record<*>>.countAcceptedAts() = groupingBy(Record<*>::acceptedAt).eachCount()
 }

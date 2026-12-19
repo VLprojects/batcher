@@ -10,12 +10,12 @@ class FixedBufferUsage<V>(
     override fun measure() = value
 
     override fun estimate(
-        adding: Collection<Record<*>>,
-        removing: Collection<Record<*>>,
+        add: Collection<Record<*>>,
+        remove: Collection<Record<*>>,
     ) = value
 
     override fun track(
-        adding: Collection<Record<*>>,
-        removing: Collection<Record<*>>,
+        add: Collection<Record<*>>,
+        remove: Collection<Record<*>>,
     ) {}
 }
