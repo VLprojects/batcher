@@ -4,14 +4,14 @@ import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
-import pro.vlprojects.batcher.accept.RecordBuffer
-import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
+import pro.vlprojects.batcher.buffer.RecordBuffer
+import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 public class Dispatcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
-    private val policies: List<DispatchPolicy>,
+    private val policies: List<EvictionPolicy>,
     private val listeners: List<BatchListener<R>>,
     // Null when the caller schedules the dispatch itself.
     private val scheduler: DispatchScheduler?,
@@ -44,11 +44,12 @@ public class Dispatcher<R : Record<*>>(
             return
         }
 
-        if (policies.none(DispatchPolicy::isReady)) {
-            return
-        }
-
-        buffer.pull().forEach(::broadcast)
+        // Lazy on purpose: each policy is asked only after the batches of the one before it are dispatched.
+        policies
+            .asSequence()
+            .filter(EvictionPolicy::isEvictionRequired)
+            .flatMap { policy -> policy.evict(buffer) }
+            .forEach(::broadcast)
     }
 
     private fun broadcast(batch: Batch<R>) {

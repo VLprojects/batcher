@@ -4,6 +4,7 @@ import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
+import pro.vlprojects.batcher.buffer.RecordBuffer
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
