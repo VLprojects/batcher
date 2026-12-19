@@ -15,20 +15,6 @@ public class RecordWaitUsage(
 
     private val oldestAcceptedAt = AtomicReference<Instant?>()
 
-    override fun add(records: Collection<Record<*>>) {
-        records
-            .countAcceptedAts()
-            .forEach(acceptedAts::add)
-        oldestAcceptedAt.set(acceptedAts.firstOrNull())
-    }
-
-    override fun remove(records: Collection<Record<*>>) {
-        records
-            .countAcceptedAts()
-            .forEach(acceptedAts::remove)
-        oldestAcceptedAt.set(acceptedAts.firstOrNull())
-    }
-
     override fun measure(): Duration = oldestAcceptedAt
         .get()
         .let(::measureWait)
@@ -45,6 +31,19 @@ public class RecordWaitUsage(
         return listOfNotNull(oldestLeft, oldestAdded)
             .minOrNull()
             .let(::measureWait)
+    }
+
+    override fun refresh(
+        adding: Collection<Record<*>>,
+        removing: Collection<Record<*>>,
+    ) {
+        adding
+            .countAcceptedAts()
+            .forEach(acceptedAts::add)
+        removing
+            .countAcceptedAts()
+            .forEach(acceptedAts::remove)
+        oldestAcceptedAt.set(acceptedAts.firstOrNull())
     }
 
     override fun toString(): String = "RecordWaitUsage[oldestAcceptedAt: ${oldestAcceptedAt.get()}]"

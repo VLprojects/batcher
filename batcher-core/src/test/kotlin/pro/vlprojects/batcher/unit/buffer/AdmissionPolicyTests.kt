@@ -24,6 +24,6 @@ class AdmissionPolicyTests {
     }
 
     private fun countRecords(count: Int) = RecordCountUsage().apply {
-        List(count) { index -> TestRecord("record-$index") }.let(::add)
+        List(count) { index -> TestRecord("record-$index") }.let { records -> refresh(adding = records) }
     }
 }

@@ -49,7 +49,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
         if (admitted) {
             queue.addAll(records)
-            usages.forEach { usage -> usage.add(records) }
+            usages.forEach { usage -> usage.refresh(adding = records) }
         }
 
         admitted
@@ -73,7 +73,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         val from = resolveOffset(batch.id)
         val records = queue.subList(from, from + size)
 
-        usages.forEach { usage -> usage.remove(records) }
+        usages.forEach { usage -> usage.refresh(removing = records) }
         records.clear()
         pulledBatchSizes.remove(batch.id)
     }

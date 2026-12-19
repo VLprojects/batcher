@@ -7,14 +7,15 @@ class FixedBufferUsage<V>(
     private val value: V,
 ) : BufferUsage<Record<*>, V> {
 
-    override fun add(records: Collection<Record<*>>) {}
-
-    override fun remove(records: Collection<Record<*>>) {}
-
     override fun measure() = value
 
     override fun estimate(
         adding: Collection<Record<*>>,
         removing: Collection<Record<*>>,
     ) = value
+
+    override fun refresh(
+        adding: Collection<Record<*>>,
+        removing: Collection<Record<*>>,
+    ) {}
 }

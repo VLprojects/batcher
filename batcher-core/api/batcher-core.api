@@ -94,21 +94,20 @@ public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPoli
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/usage/BufferUsage {
-	public abstract fun add (Ljava/util/Collection;)V
 	public abstract fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
 	public static synthetic fun estimate$default (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun measure ()Ljava/lang/Object;
-	public abstract fun remove (Ljava/util/Collection;)V
+	public abstract fun refresh (Ljava/util/Collection;Ljava/util/Collection;)V
+	public static synthetic fun refresh$default (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)V
 }
 
 public final class pro/vlprojects/batcher/buffer/usage/RecordCountUsage : pro/vlprojects/batcher/buffer/usage/BufferUsage {
 	public fun <init> ()V
-	public fun add (Ljava/util/Collection;)V
 	public fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Integer;
 	public synthetic fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
 	public fun measure ()Ljava/lang/Integer;
 	public synthetic fun measure ()Ljava/lang/Object;
-	public fun remove (Ljava/util/Collection;)V
+	public fun refresh (Ljava/util/Collection;Ljava/util/Collection;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -116,12 +115,11 @@ public final class pro/vlprojects/batcher/buffer/usage/RecordWaitUsage : pro/vlp
 	public fun <init> ()V
 	public fun <init> (Ljava/time/InstantSource;)V
 	public synthetic fun <init> (Ljava/time/InstantSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun add (Ljava/util/Collection;)V
 	public synthetic fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
 	public fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/time/Duration;
 	public synthetic fun measure ()Ljava/lang/Object;
 	public fun measure ()Ljava/time/Duration;
-	public fun remove (Ljava/util/Collection;)V
+	public fun refresh (Ljava/util/Collection;Ljava/util/Collection;)V
 	public fun toString ()Ljava/lang/String;
 }
 

@@ -23,15 +23,15 @@ class BufferUsageTests {
     fun `the record count usage counts the records added and not removed`() {
         val usage = RecordCountUsage()
 
-        usage.add(listOf(first, second, third))
-        usage.remove(listOf(second))
+        usage.refresh(adding = listOf(first, second, third))
+        usage.refresh(removing = listOf(second))
 
         assertEquals(2, usage.measure())
     }
 
     @Test
     fun `the record count usage estimates without counting`() {
-        val usage = RecordCountUsage().apply { add(listOf(first)) }
+        val usage = RecordCountUsage().apply { refresh(adding = listOf(first)) }
 
         assertEquals(3, usage.estimate(adding = listOf(second, third)))
         assertEquals(0, usage.estimate(removing = listOf(first)))
@@ -45,27 +45,27 @@ class BufferUsageTests {
 
     @Test
     fun `the record wait usage measures the wait of the oldest record`() {
-        val usage = createWaitUsage().apply { add(listOf(third, first)) }
+        val usage = createWaitUsage().apply { refresh(adding = listOf(third, first)) }
 
         assertEquals(Duration.ofSeconds(5), usage.measure())
     }
 
     @Test
     fun `the oldest time stays while a record accepted at it is left`() {
-        val usage = createWaitUsage().apply { add(listOf(first, second, third)) }
+        val usage = createWaitUsage().apply { refresh(adding = listOf(first, second, third)) }
 
-        usage.remove(listOf(first))
+        usage.refresh(removing = listOf(first))
 
         assertEquals(Duration.ofSeconds(5), usage.measure())
 
-        usage.remove(listOf(second))
+        usage.refresh(removing = listOf(second))
 
         assertEquals(Duration.ofSeconds(2), usage.measure())
     }
 
     @Test
     fun `the record wait usage estimates without changing`() {
-        val usage = createWaitUsage().apply { add(listOf(first, third)) }
+        val usage = createWaitUsage().apply { refresh(adding = listOf(first, third)) }
 
         assertEquals(Duration.ofSeconds(2), usage.estimate(removing = listOf(first)))
         assertEquals(Duration.ofSeconds(7), usage.estimate(adding = listOf(TestRecord("older", now.minusSeconds(7)))))
