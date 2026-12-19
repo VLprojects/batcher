@@ -18,21 +18,10 @@ class EvictionPolicyTests {
 
     @Test
     fun `the threshold policy compares any comparable usage`() {
-        val threshold = Duration.ofSeconds(1)
-
-        assertFalse(
-            ThresholdEvictionPolicy(
-                "duration",
-                FixedBufferUsage(Duration.ofMillis(999)),
-                threshold,
-            ).isEvictionRequired(),
-        )
-        assertTrue(
-            ThresholdEvictionPolicy(
-                "duration",
-                FixedBufferUsage(Duration.ofSeconds(1)),
-                threshold,
-            ).isEvictionRequired(),
-        )
+        assertFalse(createDurationPolicy(usage = Duration.ofMillis(999)).isEvictionRequired())
+        assertTrue(createDurationPolicy(usage = Duration.ofSeconds(1)).isEvictionRequired())
     }
+
+    private fun createDurationPolicy(usage: Duration) =
+        ThresholdEvictionPolicy("duration", FixedBufferUsage(usage), threshold = Duration.ofSeconds(1))
 }
