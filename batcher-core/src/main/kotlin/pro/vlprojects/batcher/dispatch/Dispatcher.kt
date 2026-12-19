@@ -44,11 +44,10 @@ public class Dispatcher<R : Record<*>>(
             return
         }
 
-        if (policies.none(EvictionPolicy::isEvictionRequired)) {
-            return
-        }
-
-        buffer.pull().forEach(::broadcast)
+        policies
+            .firstOrNull(EvictionPolicy::isEvictionRequired)
+            ?.evict(buffer::pull)
+            ?.forEach(::broadcast)
     }
 
     private fun broadcast(batch: Batch<R>) {

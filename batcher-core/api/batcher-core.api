@@ -63,7 +63,7 @@ public final class pro/vlprojects/batcher/buffer/InMemoryRecordBuffer : pro/vlpr
 	public fun flush ()Ljava/util/List;
 	public final fun getBatchSize ()I
 	public fun offer (Ljava/util/Collection;)Z
-	public fun pull ()Ljava/util/List;
+	public fun pull (Z)Ljava/util/List;
 	public fun start ()V
 	public fun stop ()V
 }
@@ -72,7 +72,7 @@ public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
 	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public abstract fun flush ()Ljava/util/List;
 	public abstract fun offer (Ljava/util/Collection;)Z
-	public abstract fun pull ()Ljava/util/List;
+	public abstract fun pull (Z)Ljava/util/List;
 	public abstract fun start ()V
 	public abstract fun stop ()V
 }
@@ -92,13 +92,16 @@ public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPoli
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
+	public abstract fun evict (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isEvictionRequired ()Z
 }
 
 public final class pro/vlprojects/batcher/buffer/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
-	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
+	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;Z)V
+	public fun evict (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
+	public final fun getPartialBatches ()Z
 	public final fun getThreshold ()Ljava/lang/Comparable;
 	public fun isEvictionRequired ()Z
 }

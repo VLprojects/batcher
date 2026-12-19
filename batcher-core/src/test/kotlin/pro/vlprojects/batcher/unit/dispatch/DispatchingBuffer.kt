@@ -11,7 +11,7 @@ class DispatchingBuffer(
 
     val unacknowledged = CopyOnWriteArrayList(batches.toList())
 
-    var pulls = 0
+    val pulls = CopyOnWriteArrayList<Boolean>()
 
     var flushes = 0
 
@@ -21,9 +21,9 @@ class DispatchingBuffer(
 
     override fun offer(records: Collection<TestRecord>) = false
 
-    override fun pull() = unacknowledged
+    override fun pull(partialBatches: Boolean) = unacknowledged
         .toList()
-        .also { pulls++ }
+        .also { pulls.add(partialBatches) }
 
     override fun flush() = unacknowledged
         .toList()

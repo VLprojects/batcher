@@ -13,8 +13,10 @@ public interface RecordBuffer<R : Record<*>> {
     // Adds the records only if the buffer has capacity for all of them, atomically against concurrent offers.
     public fun offer(records: Collection<R>): Boolean
 
-    public fun pull(): List<Batch<R>>
+    // Full batches only, the rest waits; with partial batches the records leave as one while no full batch is ready.
+    public fun pull(partialBatches: Boolean): List<Batch<R>>
 
+    // Hands over every record, the last batch partial if need be: only for a graceful shutdown.
     public fun flush(): List<Batch<R>>
 
     public fun acknowledge(batch: Batch<R>)

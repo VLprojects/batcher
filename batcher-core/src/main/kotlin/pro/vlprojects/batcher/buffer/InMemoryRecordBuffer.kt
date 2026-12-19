@@ -56,17 +56,20 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         admitted
     }
 
-    // Hands over every record, as flush does: when to pull is up to the eviction policies, not to the buffer.
-    override fun pull(): List<Batch<R>> = lock.withLock {
+    override fun pull(partialBatches: Boolean): List<Batch<R>> = lock.withLock {
         checkBufferIsProcessing()
 
-        cutIntoBatches()
+        when {
+            queue.size >= batchSize -> cutBatches(partialWindows = false)
+            partialBatches -> cutBatches(partialWindows = true)
+            else -> emptyList()
+        }
     }
 
     override fun flush(): List<Batch<R>> = lock.withLock {
         checkBufferIsProcessing()
 
-        cutIntoBatches()
+        cutBatches(partialWindows = true)
     }
 
     override fun acknowledge(batch: Batch<R>): Unit = lock.withLock {
@@ -82,8 +85,8 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         "Record buffer is not processing, [status: $status]"
     }
 
-    private fun cutIntoBatches() = queue
-        .chunked(batchSize)
+    private fun cutBatches(partialWindows: Boolean) = queue
+        .windowed(size = batchSize, step = batchSize, partialWindows = partialWindows)
         .map(Batch.Factory::of)
 
     // Records of a batch lie together, at the head unless an earlier batch failed: found by identity, not equality.

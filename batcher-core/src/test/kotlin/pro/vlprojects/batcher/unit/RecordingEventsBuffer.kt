@@ -27,7 +27,7 @@ class RecordingEventsBuffer : RecordBuffer<TestRecord> {
     }
 
     @Synchronized
-    override fun pull(): List<Batch<TestRecord>> {
+    override fun pull(partialBatches: Boolean): List<Batch<TestRecord>> {
         events.add("pull")
 
         return takeRecords()
