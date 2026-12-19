@@ -54,16 +54,18 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `a batch not acknowledged comes again with the same id`() {
+    fun `the records of a batch not acknowledged come again`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
-        val pulled = buffer.pull()
+        buffer.pull()
         buffer.offer(listOf(TestRecord("second")))
 
         val repulled = buffer.pull()
 
-        assertEquals(pulled.single(), repulled.first())
-        assertEquals(listOf(TestRecord("second")), repulled.last().records)
+        assertEquals(
+            listOf(listOf(TestRecord("first"), TestRecord("second"))),
+            repulled.map(Batch<TestRecord>::records),
+        )
     }
 
     @Test
@@ -78,35 +80,47 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `a batch acknowledged out of order leaves the ones before it in the buffer`() {
+    fun `a batch acknowledged out of order leaves the records of the others in the buffer`() {
         val buffer = startBuffer(batchSize = 1)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
-        val (first, second, third) = buffer.pull()
 
-        buffer.acknowledge(second)
+        buffer.acknowledge(buffer.pull()[1])
 
-        assertEquals(listOf(first, third), buffer.pull())
+        assertEquals(
+            listOf(listOf(TestRecord("first")), listOf(TestRecord("third"))),
+            buffer.pull().map(Batch<TestRecord>::records),
+        )
         assertEquals(2, count.measure())
     }
 
     @Test
-    fun `a batch not pulled cannot be acknowledged`() {
+    fun `a batch not in the buffer cannot be acknowledged`() {
         val buffer = startBuffer()
+        buffer.offer(listOf(TestRecord("first")))
 
         assertThrows<IllegalArgumentException> { buffer.acknowledge(Batch.of(listOf(TestRecord("first")))) }
     }
 
     @Test
-    fun `flush hands over the batches pulled and the records not yet pulled`() {
+    fun `a batch cannot be acknowledged twice`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
-        val pulled = buffer.pull().single()
+        val batch = buffer.pull().single()
+        buffer.acknowledge(batch)
+
+        assertThrows<IllegalArgumentException> { buffer.acknowledge(batch) }
+    }
+
+    @Test
+    fun `flush hands over every record not acknowledged`() {
+        val buffer = startBuffer()
+        buffer.offer(listOf(TestRecord("first")))
+        buffer.pull()
         buffer.offer(listOf(TestRecord("second")))
 
         val flushed = buffer.flush()
 
-        assertEquals(pulled, flushed.first())
-        assertEquals(listOf(TestRecord("second")), flushed.last().records)
+        assertEquals(listOf(listOf(TestRecord("first"), TestRecord("second"))), flushed.map(Batch<TestRecord>::records))
     }
 
     @Test
