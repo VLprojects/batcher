@@ -2,7 +2,6 @@ package pro.vlprojects.batcher.unit.handle
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.recovery.DiscardRecoveryPolicy
@@ -15,26 +14,30 @@ class RecoveryPolicyTests {
 
     private val failure = IllegalStateException("Insert failed")
 
+    private val handler = ScriptedHandler()
+
     @Test
     fun `the fallback policy hands the whole batch to the fallback`() {
         val fallback = RecordingFallback()
 
-        FallbackRecoveryPolicy(fallback).recover(batch, failure)
+        val unrecovered = FallbackRecoveryPolicy(fallback).recover(batch, failure, handler)
 
+        assertEquals(emptyList<Any>(), unrecovered)
         assertEquals(listOf(batch.records), fallback.handled)
     }
 
     @Test
-    fun `a failing fallback throws and keeps the failure of the batch`() {
+    fun `a failing fallback fails the fallback policy`() {
         val fallback = RecordingFallback(failure = IllegalStateException("Fallback is unavailable"))
 
-        val thrown = assertThrows<IllegalStateException> { FallbackRecoveryPolicy(fallback).recover(batch, failure) }
-
-        assertEquals(listOf(failure), thrown.suppressed.toList())
+        assertThrows<IllegalStateException> { FallbackRecoveryPolicy(fallback).recover(batch, failure, handler) }
     }
 
     @Test
-    fun `the discard policy drops the batch without a throw`() {
-        assertDoesNotThrow { DiscardRecoveryPolicy.recover(batch, failure) }
+    fun `the discard policy drops the batch`() {
+        val unrecovered = DiscardRecoveryPolicy<TestRecord>().recover(batch, failure, handler)
+
+        assertEquals(emptyList<Any>(), unrecovered)
+        assertEquals(emptyList<Any>(), handler.attempted)
     }
 }

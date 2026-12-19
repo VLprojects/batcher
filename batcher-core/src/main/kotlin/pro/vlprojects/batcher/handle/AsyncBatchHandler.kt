@@ -2,11 +2,11 @@ package pro.vlprojects.batcher.handle
 
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.LifecycleStatus
+import pro.vlprojects.batcher.LifecycleStatus.*
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
-import pro.vlprojects.batcher.handle.overflow.CallerRunsOverflowPolicy
 import pro.vlprojects.batcher.handle.overflow.OverflowPolicy
+import pro.vlprojects.batcher.handle.overflow.SynchronousOverflowPolicy
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadFactory
@@ -15,12 +15,12 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-// A queued batch is acknowledged in the buffer: nobody dispatches it again, so the delegate must recover on its own.
+// A queued batch is acknowledged in the buffer and never dispatched again: only a recovering delegate is accepted.
 public class AsyncBatchHandler<R : Record<*>>(
-    private val delegate: BatchHandler<R>,
+    private val delegate: RecoveringBatchHandler<R>,
     private val queueCapacity: Int,
     threadFactory: ThreadFactory,
-    private val overflowPolicy: OverflowPolicy<R> = CallerRunsOverflowPolicy(),
+    private val overflowPolicies: List<OverflowPolicy<R>> = listOf(SynchronousOverflowPolicy()),
 ) : BatchHandler<R> {
 
     private val logger = LoggerFactory.getLogger(AsyncBatchHandler::class.java)
@@ -43,56 +43,72 @@ public class AsyncBatchHandler<R : Record<*>>(
     // Start and stop come from the lifecycle thread, handle from the dispatcher.
     private val lock = ReentrantLock()
 
-    private var status = LifecycleStatus.PENDING
+    private var status = PENDING
 
     override fun start(): Unit = lock.withLock {
-        status = status.transit(to = LifecycleStatus.PROCESSING)
+        status = status.transit(to = PROCESSING)
         delegate.start()
     }
 
-    override fun handle(batch: Batch<R>): Unit = lock.withLock {
-        check(status.isProcessing()) { "Async batch handler is not processing, [status: $status, batch: $batch]" }
-
-        executor
-            .runCatching { execute { handleQueued(batch) } }
-            .onFailure { failure -> handleOverflow(batch, failure) }
-    }
-
-    // Waits until the queued batches are handled; the queued handling never takes this lock.
+    // Waits until the queued batches are handled; the asynchronous handling never takes this lock.
     override fun stop(): Unit = lock.withLock {
-        status = status.transit(to = LifecycleStatus.STOPPED)
+        status = status.transit(to = STOPPED)
         executor.close()
         delegate.stop()
     }
 
-    override fun toString(): String =
-        "AsyncBatchHandler[delegate: $delegate, queueCapacity: $queueCapacity, overflowPolicy: $overflowPolicy]"
+    override fun handle(batch: Batch<R>): Unit = lock.withLock {
+        checkHandlerIsProcessing()
 
-    private fun handleOverflow(batch: Batch<R>, failure: Throwable) {
+        executor
+            .runCatching { execute { handleAsynchronously(batch) } }
+            .onFailure { failure -> overflow(batch, failure) }
+    }
+
+    private fun checkHandlerIsProcessing() = check(status.isProcessing()) {
+        "Async batch handler is not processing, [status: $status]"
+    }
+
+    private fun overflow(batch: Batch<R>, failure: Throwable) {
         if (failure !is RejectedExecutionException) {
             throw failure
         }
 
-        overflowPolicy.handle(batch, delegate)
+        val applied = overflowPolicies.any { policy -> applyPolicy(policy, batch) }
+
+        if (!applied) {
+            throw RejectedExecutionException("Batch queue is full, [batch: $batch, queueCapacity: $queueCapacity]")
+        }
     }
 
-    private fun handleQueued(batch: Batch<R>) {
+    private fun applyPolicy(policy: OverflowPolicy<R>, batch: Batch<R>) = policy
+        .runCatching { onOverflow(batch, delegate) }
+        .onFailure { failure -> logPolicyFailure(policy, batch, failure) }
+        .isSuccess
+
+    private fun logPolicyFailure(policy: OverflowPolicy<R>, batch: Batch<R>, failure: Throwable) = logger
+        .atWarn()
+        .setCause(failure)
+        .log { "Overflow policy failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
+
+    private fun handleAsynchronously(batch: Batch<R>) {
         delegate
             .runCatching { handle(batch) }
-            .onFailure { failure -> handleLoss(batch, failure) }
+            .onFailure { failure -> logLostBatch(batch, failure) }
     }
 
-    private fun handleLoss(batch: Batch<R>, failure: Throwable) {
-        // The catch cleared the flag: whoever interrupted the thread must still see it.
-        if (failure is InterruptedException) {
-            Thread.currentThread().interrupt()
-        }
+    private fun logLostBatch(batch: Batch<R>, failure: Throwable) {
+        failure.restoreInterruption()
 
         logger
             .atError()
             .setCause(failure)
-            .log {
-                "Queued batch is lost, the delegate failed, [delegate: $delegate, batch: $batch]"
-            }
+            .log { "Queued batch is lost, no recovery policy recovered it, [batch: $batch]" }
     }
 }
+
+public fun <R : Record<*>> RecoveringBatchHandler<R>.async(
+    queueCapacity: Int,
+    threadFactory: ThreadFactory,
+    overflowPolicies: List<OverflowPolicy<R>> = listOf(SynchronousOverflowPolicy()),
+): AsyncBatchHandler<R> = AsyncBatchHandler(this, queueCapacity, threadFactory, overflowPolicies)

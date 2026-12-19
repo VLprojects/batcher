@@ -11,6 +11,10 @@ class RecordingHandler(
 
     val handled = CopyOnWriteArrayList<Batch<TestRecord>>()
 
+    override fun start() {}
+
+    override fun stop() {}
+
     override fun handle(batch: Batch<TestRecord>) {
         handled.add(batch)
         failure?.let { cause -> throw cause }

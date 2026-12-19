@@ -1,52 +1,106 @@
 package pro.vlprojects.batcher.unit.handle
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.handle.RecoveringBatchHandler
+import pro.vlprojects.batcher.handle.recovering
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecoveringBatchHandlerTests {
 
-    private val batch = Batch.of(listOf(TestRecord("first"), TestRecord("second")))
+    private val first = TestRecord("first")
 
-    private val policy = RecordingRecoveryPolicy()
+    private val second = TestRecord("second")
+
+    private val batch = Batch.of(listOf(first, second))
+
+    private val failure = IllegalStateException("Insert failed")
+
+    private val failingDelegate = ScriptedHandler { throw failure }
 
     @Test
-    fun `a handled batch does not reach the policy`() {
+    fun `a handled batch does not reach the policies`() {
         val delegate = ScriptedHandler()
+        val policy = RecordingRecoveryPolicy()
 
-        RecoveringBatchHandler(delegate, policy).handle(batch)
+        delegate
+            .recovering(listOf(policy))
+            .handle(batch)
 
         assertEquals(listOf(batch.records), delegate.handled)
         assertEquals(emptyList<Any>(), policy.recovered)
     }
 
     @Test
-    fun `a failed batch goes to the policy with its failure`() {
-        val failure = IllegalStateException("Insert failed")
+    fun `a failed batch goes to the first policy with its failure`() {
+        val policy = RecordingRecoveryPolicy()
+        val next = RecordingRecoveryPolicy()
 
-        RecoveringBatchHandler(ScriptedHandler { throw failure }, policy).handle(batch)
+        failingDelegate
+            .recovering(listOf(policy, next))
+            .handle(batch)
 
         assertEquals(listOf(batch.records), policy.recovered)
         assertEquals(listOf(failure), policy.failures)
+        assertEquals(emptyList<Any>(), next.recovered)
     }
 
     @Test
-    fun `a throw from the policy reaches the dispatcher`() {
-        val failingPolicy = RecordingRecoveryPolicy(failure = IllegalStateException("Fallback is unavailable"))
-        val handler = RecoveringBatchHandler(ScriptedHandler { error("Insert failed") }, failingPolicy)
+    fun `the records a policy leaves go to the next one`() {
+        val policy = RecordingRecoveryPolicy { listOf(second) }
+        val next = RecordingRecoveryPolicy()
 
-        assertThrows<IllegalStateException> { handler.handle(batch) }
+        failingDelegate
+            .recovering(listOf(policy, next))
+            .handle(batch)
+
+        assertEquals(listOf(listOf(second)), next.recovered)
+    }
+
+    @Test
+    fun `a failed policy leaves the whole batch to the next one`() {
+        val policy = RecordingRecoveryPolicy { error("Fallback is unavailable") }
+        val next = RecordingRecoveryPolicy()
+
+        failingDelegate
+            .recovering(listOf(policy, next))
+            .handle(batch)
+
+        assertEquals(listOf(batch.records), next.recovered)
+    }
+
+    @Test
+    fun `records no policy recovers fail the batch with its failure`() {
+        val handler = failingDelegate.recovering(listOf(RecordingRecoveryPolicy { listOf(second) }))
+
+        val thrown = assertThrows<IllegalStateException> { handler.handle(batch) }
+
+        assertSame(failure, thrown)
+    }
+
+    @Test
+    fun `without policies a failed batch fails`() {
+        assertThrows<IllegalStateException> { failingDelegate.recovering(emptyList()).handle(batch) }
+    }
+
+    @Test
+    fun `recovered records do not fail the batch`() {
+        val handler = failingDelegate.recovering(listOf(RecordingRecoveryPolicy()))
+
+        assertDoesNotThrow { handler.handle(batch) }
     }
 
     @Test
     fun `an interrupted batch keeps the interrupt flag`() {
-        val handler = RecoveringBatchHandler(ScriptedHandler { throw InterruptedException() }, policy)
+        val policy = RecordingRecoveryPolicy()
 
-        handler.handle(batch)
+        ScriptedHandler { throw InterruptedException() }
+            .recovering(listOf(policy))
+            .handle(batch)
 
         assertTrue(Thread.interrupted())
         assertEquals(listOf(batch.records), policy.recovered)
@@ -55,7 +109,7 @@ class RecoveringBatchHandlerTests {
     @Test
     fun `the lifecycle reaches the delegate`() {
         val delegate = ScriptedHandler()
-        val handler = RecoveringBatchHandler(delegate, policy)
+        val handler = delegate.recovering(emptyList())
 
         handler.start()
         handler.stop()

@@ -1,21 +1,27 @@
 package pro.vlprojects.batcher.unit.handle
 
 import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.recovery.RecoveryPolicy
 import pro.vlprojects.batcher.unit.TestRecord
 import java.util.concurrent.CopyOnWriteArrayList
 
 class RecordingRecoveryPolicy(
-    private val failure: Exception? = null,
+    private val recovering: (Batch<TestRecord>) -> List<TestRecord> = { emptyList() },
 ) : RecoveryPolicy<TestRecord> {
 
     val recovered = CopyOnWriteArrayList<List<TestRecord>>()
 
     val failures = CopyOnWriteArrayList<Throwable>()
 
-    override fun recover(batch: Batch<TestRecord>, failure: Throwable) {
+    override fun recover(
+        batch: Batch<TestRecord>,
+        failure: Throwable,
+        handler: BatchHandler<TestRecord>,
+    ): List<TestRecord> {
         recovered.add(batch.records)
         failures.add(failure)
-        this.failure?.let { cause -> throw cause }
+
+        return recovering(batch)
     }
 }

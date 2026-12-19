@@ -3,13 +3,16 @@ package pro.vlprojects.batcher.unit.handle
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.AsyncBatchHandler
-import pro.vlprojects.batcher.handle.overflow.CallerRunsOverflowPolicy
+import pro.vlprojects.batcher.handle.async
+import pro.vlprojects.batcher.handle.overflow.DiscardOverflowPolicy
+import pro.vlprojects.batcher.handle.overflow.FallbackOverflowPolicy
 import pro.vlprojects.batcher.handle.overflow.OverflowPolicy
-import pro.vlprojects.batcher.handle.overflow.RecoveryOverflowPolicy
-import pro.vlprojects.batcher.handle.overflow.RejectOverflowPolicy
+import pro.vlprojects.batcher.handle.overflow.SynchronousOverflowPolicy
+import pro.vlprojects.batcher.handle.recovering
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
 import java.util.concurrent.CountDownLatch
@@ -54,7 +57,7 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
-    fun `a failure of the delegate does not stop the handling`() {
+    fun `a batch no recovery policy recovers does not stop the handling`() {
         val delegate = ScriptedHandler { attempt -> check(attempt != batch) { "Insert failed" } }
         val handler = startHandler(delegate)
         val next = Batch.of(listOf(TestRecord("next")))
@@ -67,9 +70,9 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
-    fun `a full queue runs the batch on the caller thread by default`() {
+    fun `a full queue handles the batch on the caller thread by default`() {
         val delegate = ScriptedHandler { awaitReleaseOnHandlerThread() }
-        val handler = fillQueue(delegate, CallerRunsOverflowPolicy())
+        val handler = fillQueue(delegate, listOf(SynchronousOverflowPolicy()))
 
         handler.handle(batch)
 
@@ -77,20 +80,30 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
-    fun `a full queue rejects the batch under the reject policy`() {
-        val handler = fillQueue(ScriptedHandler { release.await() }, RejectOverflowPolicy())
-
-        assertThrows<RejectedExecutionException> { handler.handle(batch) }
-    }
-
-    @Test
-    fun `a full queue hands the batch to the recovery policy under the recovery policy`() {
-        val policy = RecordingRecoveryPolicy()
-        val handler = fillQueue(ScriptedHandler { release.await() }, RecoveryOverflowPolicy(policy))
+    fun `a full queue hands the batch to the fallback under the fallback policy`() {
+        val fallback = RecordingFallback()
+        val handler = fillQueue(ScriptedHandler { release.await() }, listOf(FallbackOverflowPolicy(fallback)))
 
         handler.handle(batch)
 
-        assertEquals(listOf(batch.records), policy.recovered)
+        assertEquals(listOf(batch.records), fallback.handled)
+    }
+
+    @Test
+    fun `a failed overflow policy passes the batch to the next one`() {
+        val fallback = RecordingFallback(failure = IllegalStateException("Fallback is unavailable"))
+        val policies = listOf(FallbackOverflowPolicy(fallback), DiscardOverflowPolicy())
+        val handler = fillQueue(ScriptedHandler { release.await() }, policies)
+
+        assertDoesNotThrow { handler.handle(batch) }
+        assertEquals(listOf(batch.records), fallback.handled)
+    }
+
+    @Test
+    fun `a full queue rejects the batch when no overflow policy takes it`() {
+        val handler = fillQueue(ScriptedHandler { release.await() }, emptyList())
+
+        assertThrows<RejectedExecutionException> { handler.handle(batch) }
     }
 
     @Test
@@ -129,8 +142,8 @@ class AsyncBatchHandlerTests {
 
     private fun fillQueue(
         delegate: ScriptedHandler,
-        overflowPolicy: OverflowPolicy<TestRecord>,
-    ) = startHandler(delegate, queueCapacity = 1, overflowPolicy = overflowPolicy).apply {
+        overflowPolicies: List<OverflowPolicy<TestRecord>>,
+    ) = startHandler(delegate, queueCapacity = 1, overflowPolicies = overflowPolicies).apply {
         handle(batch)
         awaitUntil { delegate.attempted.isNotEmpty() }
         handle(batch)
@@ -139,13 +152,15 @@ class AsyncBatchHandlerTests {
     private fun startHandler(
         delegate: ScriptedHandler,
         queueCapacity: Int = 10,
-        overflowPolicy: OverflowPolicy<TestRecord> = CallerRunsOverflowPolicy(),
-    ) = createHandler(delegate, queueCapacity, overflowPolicy).apply { start() }
+        overflowPolicies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
+    ) = createHandler(delegate, queueCapacity, overflowPolicies).apply { start() }
 
     private fun createHandler(
         delegate: ScriptedHandler,
         queueCapacity: Int = 10,
-        overflowPolicy: OverflowPolicy<TestRecord> = CallerRunsOverflowPolicy(),
-    ) = AsyncBatchHandler(delegate, queueCapacity, testThreadFactory(), overflowPolicy)
+        overflowPolicies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
+    ) = delegate
+        .recovering(emptyList())
+        .async(queueCapacity, testThreadFactory(), overflowPolicies)
         .also(handlers::add)
 }
