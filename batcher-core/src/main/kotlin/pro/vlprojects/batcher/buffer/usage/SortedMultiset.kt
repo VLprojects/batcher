@@ -27,7 +27,9 @@ internal class SortedMultiset<E : Comparable<E>> {
             .groupingBy { element -> element }
             .eachCount()
 
-        return occurrences.keys.firstOrNull { element -> isRetainedAfterRemoving(element, removedCounts) }
+        return occurrences
+            .keys
+            .firstOrNull { element -> isRetainedAfterRemoving(element, removedCounts) }
     }
 
     private fun isRetainedAfterRemoving(element: E, removedCounts: Map<E, Int>) =
