@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import pro.vlprojects.batcher.buffer.admission.CapacityAdmissionPolicy
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
+import pro.vlprojects.batcher.buffer.usage.CountUsage
 import pro.vlprojects.batcher.unit.TestRecord
 
 class AdmissionPolicyTests {
@@ -23,7 +23,7 @@ class AdmissionPolicyTests {
         assertTrue(CapacityAdmissionPolicy("record-count", countRecords(3), capacity = 2).isExceeded())
     }
 
-    private fun countRecords(count: Int) = RecordCountUsage().apply {
+    private fun countRecords(count: Int) = CountUsage().apply {
         List(count) { index -> TestRecord("record-$index") }.let { records -> track(add = records) }
     }
 }

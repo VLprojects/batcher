@@ -2,7 +2,7 @@ package pro.vlprojects.batcher.unit.buffer
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
+import pro.vlprojects.batcher.buffer.usage.CountUsage
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import pro.vlprojects.batcher.unit.TestRecord
 import java.time.Duration
@@ -20,8 +20,8 @@ class BufferUsageTests {
     private val third = TestRecord("third", acceptedAt = now.minusSeconds(2))
 
     @Test
-    fun `the record count usage counts the records added and not removed`() {
-        val usage = RecordCountUsage()
+    fun `the count usage counts the records added and not removed`() {
+        val usage = CountUsage()
 
         usage.track(add = listOf(first, second, third))
         usage.track(remove = listOf(second))
@@ -30,8 +30,8 @@ class BufferUsageTests {
     }
 
     @Test
-    fun `the record count usage estimates without counting`() {
-        val usage = RecordCountUsage().apply { track(add = listOf(first)) }
+    fun `the count usage estimates without counting`() {
+        val usage = CountUsage().apply { track(add = listOf(first)) }
 
         assertEquals(3, usage.estimate(add = listOf(second, third)))
         assertEquals(0, usage.estimate(remove = listOf(first)))

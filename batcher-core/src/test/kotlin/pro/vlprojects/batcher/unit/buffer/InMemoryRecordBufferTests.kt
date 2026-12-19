@@ -8,7 +8,7 @@ import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.InMemoryRecordBuffer
 import pro.vlprojects.batcher.buffer.admission.CapacityAdmissionPolicy
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
+import pro.vlprojects.batcher.buffer.usage.CountUsage
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import pro.vlprojects.batcher.unit.TestRecord
 import java.time.Duration
@@ -19,7 +19,7 @@ class InMemoryRecordBufferTests {
 
     private val now = Instant.parse("2026-10-21T10:00:10Z")
 
-    private val count = RecordCountUsage()
+    private val count = CountUsage()
 
     private val time = TimeUsage(InstantSource.fixed(now))
 
@@ -123,7 +123,7 @@ class InMemoryRecordBufferTests {
     fun `an empty buffer has no time usage`() {
         startBuffer()
 
-        assertEquals(Duration.ZERO, wait.measure())
+        assertEquals(Duration.ZERO, time.measure())
     }
 
     @Test
@@ -132,7 +132,7 @@ class InMemoryRecordBufferTests {
         buffer.offer(listOf(TestRecord("first", acceptedAt = now.minusSeconds(5))))
         buffer.offer(listOf(TestRecord("second", acceptedAt = now.minusSeconds(2))))
 
-        assertEquals(Duration.ofSeconds(5), wait.measure())
+        assertEquals(Duration.ofSeconds(5), time.measure())
     }
 
     @Test
@@ -142,11 +142,11 @@ class InMemoryRecordBufferTests {
         val pulled = buffer.pull().single()
         buffer.offer(listOf(TestRecord("second", acceptedAt = now.minusSeconds(2))))
 
-        assertEquals(Duration.ofSeconds(5), wait.measure())
+        assertEquals(Duration.ofSeconds(5), time.measure())
 
         buffer.acknowledge(pulled)
 
-        assertEquals(Duration.ofSeconds(2), wait.measure())
+        assertEquals(Duration.ofSeconds(2), time.measure())
     }
 
     @Test

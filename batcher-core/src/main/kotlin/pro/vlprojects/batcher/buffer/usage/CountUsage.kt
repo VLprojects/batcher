@@ -3,7 +3,7 @@ package pro.vlprojects.batcher.buffer.usage
 import pro.vlprojects.batcher.Record
 import java.util.concurrent.atomic.AtomicInteger
 
-public class RecordCountUsage : BufferUsage<Record<*>, Int> {
+public class CountUsage : BufferUsage<Record<*>, Int> {
 
     private val count = AtomicInteger()
 
