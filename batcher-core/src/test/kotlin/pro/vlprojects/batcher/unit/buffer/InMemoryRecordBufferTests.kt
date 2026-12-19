@@ -9,7 +9,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.InMemoryRecordBuffer
 import pro.vlprojects.batcher.buffer.admission.CapacityAdmissionPolicy
 import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
-import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
+import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import pro.vlprojects.batcher.unit.TestRecord
 import java.time.Duration
 import java.time.Instant
@@ -21,7 +21,7 @@ class InMemoryRecordBufferTests {
 
     private val count = RecordCountUsage()
 
-    private val wait = RecordWaitUsage(InstantSource.fixed(now))
+    private val time = TimeUsage(InstantSource.fixed(now))
 
     @Test
     fun `records within the capacity are offered`() {
@@ -120,14 +120,14 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `an empty buffer has no record wait`() {
+    fun `an empty buffer has no time usage`() {
         startBuffer()
 
         assertEquals(Duration.ZERO, wait.measure())
     }
 
     @Test
-    fun `the record wait is that of the oldest record`() {
+    fun `the time usage is that of the oldest record`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first", acceptedAt = now.minusSeconds(5))))
         buffer.offer(listOf(TestRecord("second", acceptedAt = now.minusSeconds(2))))
@@ -136,7 +136,7 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `the record wait counts the batches pulled until they are acknowledged`() {
+    fun `the time usage counts the batches pulled until they are acknowledged`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first", acceptedAt = now.minusSeconds(5))))
         val pulled = buffer.pull().single()
@@ -180,7 +180,7 @@ class InMemoryRecordBufferTests {
         capacity: Int = 10,
     ) = InMemoryRecordBuffer<TestRecord>(
         batchSize = batchSize,
-        usages = listOf(count, wait),
+        usages = listOf(count, time),
         admissionPolicies = listOf(CapacityAdmissionPolicy("record-count", count, capacity)),
     )
 }

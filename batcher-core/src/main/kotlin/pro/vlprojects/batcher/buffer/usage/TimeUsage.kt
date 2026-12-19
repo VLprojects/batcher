@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.InstantSource
 import java.util.concurrent.atomic.AtomicReference
 
-public class RecordWaitUsage(
+public class TimeUsage(
     private val instantSource: InstantSource = InstantSource.system(),
 ) : BufferUsage<Record<*>, Duration> {
 
@@ -17,7 +17,7 @@ public class RecordWaitUsage(
 
     override fun measure(): Duration = oldestAcceptedAt
         .get()
-        .let(::measureWait)
+        .let(::measureSince)
 
     override fun estimate(add: Collection<Record<*>>, remove: Collection<Record<*>>): Duration {
         val oldestLeft = remove
@@ -27,7 +27,7 @@ public class RecordWaitUsage(
 
         return listOfNotNull(oldestLeft, oldestAdded)
             .minOrNull()
-            .let(::measureWait)
+            .let(::measureSince)
     }
 
     override fun track(add: Collection<Record<*>>, remove: Collection<Record<*>>) {
@@ -36,7 +36,7 @@ public class RecordWaitUsage(
         oldestAcceptedAt.set(acceptedAts.firstOrNull())
     }
 
-    private fun measureWait(acceptedAt: Instant?) = acceptedAt
+    private fun measureSince(acceptedAt: Instant?) = acceptedAt
         ?.let { oldest -> Duration.between(oldest, instantSource.instant()) }
         ?: Duration.ZERO
 }
