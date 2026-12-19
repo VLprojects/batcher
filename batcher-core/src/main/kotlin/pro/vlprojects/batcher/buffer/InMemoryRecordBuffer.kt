@@ -48,20 +48,22 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
         val admitted = policies.all { policy -> policy.admits(records) }
 
-        if (admitted) {
-            queue.addAll(records)
-            usages.forEach { usage -> usage.track(add = records) }
+        if (!admitted) {
+            return false
         }
 
-        admitted
+        queue.addAll(records)
+        usages.forEach { usage -> usage.track(add = records) }
+
+        true
     }
 
     override fun pull(partial: Boolean): List<Batch<R>> = lock.withLock {
         checkBufferIsProcessing()
 
         when {
-            queue.size >= batchSize -> cutBatches(partialWindows = false)
-            partial -> cutBatches(partialWindows = true)
+            queue.size >= batchSize -> queue.toBatches(partial = false)
+            partial -> queue.toBatches(partial = true)
             else -> emptyList()
         }
     }
@@ -69,7 +71,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     override fun flush(): List<Batch<R>> = lock.withLock {
         checkBufferIsProcessing()
 
-        cutBatches(partialWindows = true)
+        queue.toBatches(partial = true)
     }
 
     override fun acknowledge(batch: Batch<R>): Unit = lock.withLock {
@@ -85,8 +87,8 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         "Record buffer is not processing, [status: $status]"
     }
 
-    private fun cutBatches(partialWindows: Boolean) = queue
-        .windowed(size = batchSize, step = batchSize, partialWindows = partialWindows)
+    private fun List<R>.toBatches(partial: Boolean) = this
+        .windowed(size = batchSize, step = batchSize, partialWindows = partial)
         .map(Batch.Factory::of)
 
     // Records of a batch lie together, at the head unless an earlier batch failed: found by identity, not equality.
