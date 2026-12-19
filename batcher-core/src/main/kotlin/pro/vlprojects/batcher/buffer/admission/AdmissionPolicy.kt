@@ -1,8 +1,8 @@
-package pro.vlprojects.batcher.accept.limiter
+package pro.vlprojects.batcher.buffer.admission
 
 import pro.vlprojects.batcher.Record
 
-public interface BufferLimiter<in R : Record<*>> {
+public interface AdmissionPolicy<in R : Record<*>> {
 
     public val name: String
 

@@ -7,7 +7,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Batcher
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.dispatch.Dispatcher
-import pro.vlprojects.batcher.unit.dispatch.FixedDispatchPolicy
+import pro.vlprojects.batcher.unit.dispatch.FixedEvictionPolicy
 
 class BatcherTests {
 
@@ -18,7 +18,7 @@ class BatcherTests {
     private val batcher = Batcher(
         buffer = buffer,
         acceptor = Acceptor(buffer, emptyList()),
-        dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = false)), listOf(listener), scheduler = null),
+        dispatcher = Dispatcher(buffer, listOf(FixedEvictionPolicy(ready = false)), listOf(listener), scheduler = null),
         listeners = listOf(listener),
     )
 

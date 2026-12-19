@@ -7,7 +7,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.dispatch.BatchListener
 import pro.vlprojects.batcher.dispatch.DispatchScheduler
 import pro.vlprojects.batcher.dispatch.Dispatcher
-import pro.vlprojects.batcher.dispatch.policy.DispatchPolicy
+import pro.vlprojects.batcher.dispatch.eviction.EvictionPolicy
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
 import java.time.Duration
@@ -23,7 +23,7 @@ class DispatcherTests {
     @Test
     fun `a ready policy dispatches the batches to every listener and acknowledges them`() {
         val second = RecordingListener()
-        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener, second))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(ready = true)), listOf(listener, second))
 
         dispatcher.dispatch()
 
@@ -34,7 +34,7 @@ class DispatcherTests {
 
     @Test
     fun `one ready policy is enough to dispatch`() {
-        val policies = listOf(FixedDispatchPolicy(ready = false), FixedDispatchPolicy(ready = true))
+        val policies = listOf(FixedEvictionPolicy(ready = false), FixedEvictionPolicy(ready = true))
         val dispatcher = createDispatcher(policies, listOf(listener))
 
         dispatcher.dispatch()
@@ -44,7 +44,7 @@ class DispatcherTests {
 
     @Test
     fun `nothing is pulled while no policy is ready`() {
-        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = false)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(ready = false)), listOf(listener))
 
         dispatcher.dispatch()
 
@@ -55,7 +55,7 @@ class DispatcherTests {
     @Test
     fun `a batch a listener fails on is not acknowledged and is dispatched to all again`() {
         val failing = RecordingListener(failure = IllegalStateException("queue is full"))
-        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener, failing))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(ready = true)), listOf(listener, failing))
 
         dispatcher.dispatch()
         dispatcher.dispatch()
@@ -67,7 +67,7 @@ class DispatcherTests {
 
     @Test
     fun `stopping dispatches what is left without asking the policies`() {
-        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = false)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(ready = false)), listOf(listener))
 
         dispatcher.stop()
 
@@ -78,7 +78,7 @@ class DispatcherTests {
 
     @Test
     fun `a stopped dispatcher cannot be started again`() {
-        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(ready = true)), listOf(listener))
         dispatcher.stop()
 
         assertThrows<IllegalStateException> { dispatcher.start() }
@@ -87,7 +87,7 @@ class DispatcherTests {
     @Test
     fun `nothing is dispatched before the dispatcher is started`() {
         val dispatcher =
-            Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener), scheduler = null)
+            Dispatcher(buffer, listOf(FixedEvictionPolicy(ready = true)), listOf(listener), scheduler = null)
 
         dispatcher.dispatch()
 
@@ -96,7 +96,7 @@ class DispatcherTests {
 
     @Test
     fun `nothing is dispatched once the dispatcher is stopped`() {
-        val dispatcher = createDispatcher(listOf(FixedDispatchPolicy(ready = true)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(ready = true)), listOf(listener))
         dispatcher.stop()
         listener.handled.clear()
 
@@ -109,7 +109,7 @@ class DispatcherTests {
     @Test
     fun `a dispatcher with a scheduler dispatches on its own and stops the schedule before the flush`() {
         val scheduler = DispatchScheduler(Duration.ofMillis(5), testThreadFactory())
-        val dispatcher = Dispatcher(buffer, listOf(FixedDispatchPolicy(ready = true)), listOf(listener), scheduler)
+        val dispatcher = Dispatcher(buffer, listOf(FixedEvictionPolicy(ready = true)), listOf(listener), scheduler)
 
         dispatcher.start()
 
@@ -120,7 +120,7 @@ class DispatcherTests {
     }
 
     private fun createDispatcher(
-        policies: List<DispatchPolicy>,
+        policies: List<EvictionPolicy>,
         listeners: List<BatchListener<TestRecord>>,
     ) = Dispatcher(buffer, policies, listeners, scheduler = null).apply { start() }
 }

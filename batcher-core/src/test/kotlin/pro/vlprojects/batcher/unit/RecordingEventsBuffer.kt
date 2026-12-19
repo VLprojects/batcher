@@ -1,7 +1,7 @@
 package pro.vlprojects.batcher.unit
 
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.accept.RecordBuffer
+import pro.vlprojects.batcher.buffer.RecordBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 
 class RecordingEventsBuffer : RecordBuffer<TestRecord> {

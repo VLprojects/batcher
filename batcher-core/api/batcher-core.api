@@ -14,7 +14,7 @@ public final class pro/vlprojects/batcher/Batch$Factory {
 }
 
 public final class pro/vlprojects/batcher/Batcher {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;Ljava/util/List;)V
 	public final fun process (Ljava/util/Collection;)V
 	public final fun process (Lpro/vlprojects/batcher/Record;)V
 	public final fun start ()V
@@ -32,20 +32,11 @@ public final class pro/vlprojects/batcher/accept/AcceptanceFailedException : jav
 }
 
 public final class pro/vlprojects/batcher/accept/Acceptor {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/RecordBuffer;Ljava/util/List;)V
 	public final fun accept (Ljava/util/Collection;)V
 	public final fun accept (Lpro/vlprojects/batcher/Record;)V
 	public final fun start ()V
 	public final fun stop ()V
-}
-
-public abstract interface class pro/vlprojects/batcher/accept/RecordBuffer {
-	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
-	public abstract fun flush ()Ljava/util/List;
-	public abstract fun offer (Ljava/util/Collection;)Z
-	public abstract fun pull ()Ljava/util/List;
-	public abstract fun start ()V
-	public abstract fun stop ()V
 }
 
 public abstract interface class pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
@@ -66,30 +57,66 @@ public final class pro/vlprojects/batcher/accept/backpressure/FallbackBackPressu
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class pro/vlprojects/batcher/accept/limiter/BufferLimiter {
+public final class pro/vlprojects/batcher/buffer/InMemoryRecordBuffer : pro/vlprojects/batcher/buffer/RecordBuffer {
+	public fun <init> (ILjava/util/List;Ljava/util/List;)V
+	public fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
+	public fun flush ()Ljava/util/List;
+	public final fun getBatchSize ()I
+	public fun offer (Ljava/util/Collection;)Z
+	public fun pull ()Ljava/util/List;
+	public fun start ()V
+	public fun stop ()V
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer {
+	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
+	public abstract fun flush ()Ljava/util/List;
+	public abstract fun offer (Ljava/util/Collection;)Z
+	public abstract fun pull ()Ljava/util/List;
+	public abstract fun start ()V
+	public abstract fun stop ()V
+}
+
+public abstract interface class pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
 	public abstract fun admits (Ljava/util/Collection;)Z
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isExceeded ()Z
 }
 
-public final class pro/vlprojects/batcher/accept/limiter/RecordCountCapacityLimiter : pro/vlprojects/batcher/accept/limiter/BufferLimiter {
-	public fun <init> (Lpro/vlprojects/batcher/accept/usage/RecordCountUsage;I)V
+public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPolicy : pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
+	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
 	public fun admits (Ljava/util/Collection;)Z
-	public final fun getCapacity ()I
+	public final fun getCapacity ()Ljava/lang/Comparable;
 	public fun getName ()Ljava/lang/String;
 	public fun isExceeded ()Z
-	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class pro/vlprojects/batcher/accept/usage/BufferUsage {
+public abstract interface class pro/vlprojects/batcher/buffer/usage/BufferUsage {
+	public abstract fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
+	public static synthetic fun estimate$default (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun measure ()Ljava/lang/Object;
+	public abstract fun track (Ljava/util/Collection;Ljava/util/Collection;)V
+	public static synthetic fun track$default (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)V
 }
 
-public abstract interface class pro/vlprojects/batcher/accept/usage/RecordCountUsage : pro/vlprojects/batcher/accept/usage/BufferUsage {
-	public abstract fun countRecords ()I
+public final class pro/vlprojects/batcher/buffer/usage/CountUsage : pro/vlprojects/batcher/buffer/usage/BufferUsage {
+	public fun <init> ()V
+	public fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Integer;
+	public synthetic fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
+	public fun measure ()Ljava/lang/Integer;
+	public synthetic fun measure ()Ljava/lang/Object;
+	public fun track (Ljava/util/Collection;Ljava/util/Collection;)V
 }
 
-public abstract interface class pro/vlprojects/batcher/accept/usage/RecordWaitUsage : pro/vlprojects/batcher/accept/usage/BufferUsage {
-	public abstract fun measureMaxRecordWait ()Ljava/time/Duration;
+public final class pro/vlprojects/batcher/buffer/usage/TimeUsage : pro/vlprojects/batcher/buffer/usage/BufferUsage {
+	public fun <init> ()V
+	public fun <init> (Ljava/time/InstantSource;)V
+	public synthetic fun <init> (Ljava/time/InstantSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
+	public fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/time/Duration;
+	public synthetic fun measure ()Ljava/lang/Object;
+	public fun measure ()Ljava/time/Duration;
+	public fun track (Ljava/util/Collection;Ljava/util/Collection;)V
 }
 
 public abstract interface class pro/vlprojects/batcher/dispatch/BatchListener {
@@ -105,31 +132,22 @@ public final class pro/vlprojects/batcher/dispatch/DispatchScheduler {
 }
 
 public final class pro/vlprojects/batcher/dispatch/Dispatcher {
-	public fun <init> (Lpro/vlprojects/batcher/accept/RecordBuffer;Ljava/util/List;Ljava/util/List;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/RecordBuffer;Ljava/util/List;Ljava/util/List;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
 	public final fun dispatch ()V
 	public final fun start ()V
 	public final fun stop ()V
 }
 
-public abstract interface class pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
+public abstract interface class pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isReady ()Z
+	public abstract fun isEvictionRequired ()Z
 }
 
-public final class pro/vlprojects/batcher/dispatch/policy/DurationDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
-	public fun <init> (Lpro/vlprojects/batcher/accept/usage/RecordWaitUsage;Ljava/time/Duration;)V
-	public final fun getMaxDuration ()Ljava/time/Duration;
+public final class pro/vlprojects/batcher/dispatch/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
+	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
 	public fun getName ()Ljava/lang/String;
-	public fun isReady ()Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class pro/vlprojects/batcher/dispatch/policy/SizeDispatchPolicy : pro/vlprojects/batcher/dispatch/policy/DispatchPolicy {
-	public fun <init> (Lpro/vlprojects/batcher/accept/usage/RecordCountUsage;I)V
-	public final fun getBatchSize ()I
-	public fun getName ()Ljava/lang/String;
-	public fun isReady ()Z
-	public fun toString ()Ljava/lang/String;
+	public final fun getThreshold ()Ljava/lang/Comparable;
+	public fun isEvictionRequired ()Z
 }
 
 public abstract interface class pro/vlprojects/batcher/fallback/RecordFallback {

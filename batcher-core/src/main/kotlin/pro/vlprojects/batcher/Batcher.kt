@@ -1,7 +1,7 @@
 package pro.vlprojects.batcher
 
 import pro.vlprojects.batcher.accept.Acceptor
-import pro.vlprojects.batcher.accept.RecordBuffer
+import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.dispatch.BatchListener
 import pro.vlprojects.batcher.dispatch.Dispatcher
 
