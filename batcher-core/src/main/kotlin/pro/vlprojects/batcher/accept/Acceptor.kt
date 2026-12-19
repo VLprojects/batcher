@@ -1,7 +1,8 @@
 package pro.vlprojects.batcher.accept
 
 import org.slf4j.LoggerFactory
-import pro.vlprojects.batcher.LifecycleStatus
+import pro.vlprojects.batcher.Lifecycle
+import pro.vlprojects.batcher.Lifecycle.Status
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
 import pro.vlprojects.batcher.buffer.RecordBuffer
@@ -12,18 +13,18 @@ import kotlin.concurrent.write
 public class Acceptor<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val backPressures: List<AcceptBackPressure<R>>,
-) {
+) : Lifecycle {
 
     private val logger = LoggerFactory.getLogger(Acceptor::class.java)
 
     // Accepts hold the read lock: stop waits for those in progress, so no record reaches the buffer after it.
     private val lock = ReentrantReadWriteLock()
 
-    private var status = LifecycleStatus.PENDING
+    private var status = Status.PENDING
 
-    public fun start(): Unit = lock.write { status = status.transit(to = LifecycleStatus.PROCESSING) }
+    override fun start(): Unit = lock.write { status = status.transit(to = Status.PROCESSING) }
 
-    public fun stop(): Unit = lock.write { status = status.transit(to = LifecycleStatus.STOPPED) }
+    override fun stop(): Unit = lock.write { status = status.transit(to = Status.STOPPED) }
 
     public fun accept(record: R): Unit = listOf(record).let(::accept)
 

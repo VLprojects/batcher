@@ -2,7 +2,8 @@ package pro.vlprojects.batcher.dispatch
 
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.LifecycleStatus
+import pro.vlprojects.batcher.Lifecycle
+import pro.vlprojects.batcher.Lifecycle.Status
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
@@ -15,25 +16,25 @@ public class Dispatcher<R : Record<*>>(
     private val handlers: List<BatchHandler<R>>,
     // Null when the caller schedules the dispatch itself.
     private val scheduler: DispatchScheduler?,
-) {
+) : Lifecycle {
 
     private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
 
     // One dispatch at a time: a scheduled one must not race the flush in stop for the same records.
     private val lock = ReentrantLock()
 
-    private var status = LifecycleStatus.PENDING
+    private var status = Status.PENDING
 
-    public fun start() {
-        lock.withLock { status = status.transit(to = LifecycleStatus.PROCESSING) }
+    override fun start() {
+        lock.withLock { status = status.transit(to = Status.PROCESSING) }
         scheduler?.start(::dispatch)
     }
 
     // The scheduler stops outside the lock: it waits for the dispatch in progress, which holds the lock.
-    public fun stop() {
+    override fun stop() {
         scheduler?.stop()
         lock.withLock {
-            status = status.transit(to = LifecycleStatus.STOPPED)
+            status = status.transit(to = Status.STOPPED)
             buffer.flush().forEach(::broadcast)
         }
     }

@@ -2,7 +2,7 @@ package pro.vlprojects.batcher.handle
 
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.LifecycleStatus.*
+import pro.vlprojects.batcher.Lifecycle.Status.*
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.overflow.OverflowPolicy

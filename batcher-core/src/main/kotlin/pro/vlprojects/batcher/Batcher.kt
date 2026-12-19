@@ -11,20 +11,20 @@ public class Batcher<R : Record<*>>(
     private val acceptor: Acceptor<R>,
     private val dispatcher: Dispatcher<R>,
     private val handlers: List<BatchHandler<R>>,
-) {
+) : Lifecycle {
 
-    public fun start() {
+    override fun start() {
         buffer.start()
-        handlers.forEach(BatchHandler<R>::start)
+        handlers.forEach(Lifecycle::start)
         dispatcher.start()
         acceptor.start()
     }
 
     // Handlers stop after the dispatcher has handed them what was left in the buffer.
-    public fun stop() {
+    override fun stop() {
         acceptor.stop()
         dispatcher.stop()
-        handlers.forEach(BatchHandler<R>::stop)
+        handlers.forEach(Lifecycle::stop)
         buffer.stop()
     }
 
