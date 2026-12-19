@@ -5,7 +5,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.RecordBuffer
-import pro.vlprojects.batcher.dispatch.eviction.EvictionPolicy
+import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -44,11 +44,12 @@ public class Dispatcher<R : Record<*>>(
             return
         }
 
-        if (policies.none(EvictionPolicy::isEvictionRequired)) {
-            return
-        }
-
-        buffer.pull().forEach(::broadcast)
+        // Lazy on purpose: each policy is asked only after the batches of the one before it are dispatched.
+        policies
+            .asSequence()
+            .filter(EvictionPolicy::isEvictionRequired)
+            .flatMap { policy -> policy.evict(buffer) }
+            .forEach(::broadcast)
     }
 
     private fun broadcast(batch: Batch<R>) {

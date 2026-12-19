@@ -25,7 +25,7 @@ class RecordingBuffer(
     override fun offer(records: Collection<TestRecord>) = (added.size + records.size <= capacity)
         .also { admitted -> if (admitted) added.addAll(records) }
 
-    override fun pull() = emptyList<Batch<TestRecord>>()
+    override fun pull(partial: Boolean) = emptyList<Batch<TestRecord>>()
 
     override fun flush() = emptyList<Batch<TestRecord>>()
 

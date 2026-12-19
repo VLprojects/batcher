@@ -2,107 +2,101 @@ package pro.vlprojects.batcher.buffer
 
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.LifecycleStatus
+import pro.vlprojects.batcher.LifecycleStatus.*
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.admission.AdmissionPolicy
 import pro.vlprojects.batcher.buffer.usage.BufferUsage
-import java.util.UUID
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 public class InMemoryRecordBuffer<R : Record<*>>(
     public val batchSize: Int,
     private val usages: List<BufferUsage<R, *>>,
-    private val admissionPolicies: List<AdmissionPolicy<R>>,
+    private val policies: List<AdmissionPolicy<R>>,
 ) : RecordBuffer<R> {
 
     private val logger = LoggerFactory.getLogger(InMemoryRecordBuffer::class.java)
 
     private val lock = ReentrantLock()
 
-    private var status = LifecycleStatus.PENDING
+    private var status = PENDING
 
-    // Records in the order offered: the pulled ones stay at the head until acknowledged.
+    // Records stay here until acknowledged: those of a batch not acknowledged are cut again on the next pull.
     private val queue = ArrayDeque<R>()
-
-    // The size of every batch pulled and not acknowledged, in the order pulled.
-    private val pulledBatchSizes = LinkedHashMap<UUID, Int>()
 
     init {
         require(batchSize > 0) { "Batch size must be positive, [batchSize: $batchSize]" }
     }
 
-    override fun start(): Unit = lock.withLock { status = status.transit(to = LifecycleStatus.PROCESSING) }
+    override fun start(): Unit = lock.withLock {
+        status = status.transit(to = PROCESSING)
+    }
 
+    // Records still here are those of a batch the last flush failed to hand over: nothing will retry them.
     override fun stop(): Unit = lock.withLock {
-        status = status.transit(to = LifecycleStatus.STOPPED)
+        status = status.transit(to = STOPPED)
 
         if (queue.isNotEmpty()) {
-            logger.atWarn().log { "Record buffer stopped with records left, [records: ${queue.size}]" }
+            logger.atWarn().log {
+                "Record buffer stopped and lost the records not acknowledged, [records: ${queue.size}]"
+            }
         }
     }
 
     override fun offer(records: Collection<R>): Boolean = lock.withLock {
-        checkProcessing()
+        checkBufferIsProcessing()
 
-        val admitted = admissionPolicies.all { policy -> policy.admits(records) }
+        val admitted = policies.all { policy -> policy.admits(records) }
 
-        if (admitted) {
-            queue.addAll(records)
-            usages.forEach { usage -> usage.track(add = records) }
+        if (!admitted) {
+            return false
         }
 
-        admitted
+        queue.addAll(records)
+        usages.forEach { usage -> usage.track(add = records) }
+
+        true
     }
 
-    // Batches pulled before and not acknowledged come again first, with the same id.
-    override fun pull(): List<Batch<R>> = lock.withLock {
-        checkProcessing()
-        markPulled()
+    override fun pull(partial: Boolean): List<Batch<R>> = lock.withLock {
+        checkBufferIsProcessing()
 
-        toPulledBatches()
+        when {
+            queue.size >= batchSize -> queue.toBatches(partial = false)
+            partial -> queue.toBatches(partial = true)
+            else -> emptyList()
+        }
     }
 
-    // Pull applies no policy either, so a flush hands over the same.
-    override fun flush(): List<Batch<R>> = pull()
+    override fun flush(): List<Batch<R>> = lock.withLock {
+        checkBufferIsProcessing()
+
+        queue.toBatches(partial = true)
+    }
 
     override fun acknowledge(batch: Batch<R>): Unit = lock.withLock {
-        checkProcessing()
+        checkBufferIsProcessing()
 
-        val size = requireNotNull(pulledBatchSizes[batch.id]) { "Batch is not pulled, [batch: $batch]" }
-        val from = resolveOffset(batch.id)
-        val records = queue.subList(from, from + size)
+        val records = resolveRecords(batch)
 
         usages.forEach { usage -> usage.track(remove = records) }
         records.clear()
-        pulledBatchSizes.remove(batch.id)
     }
 
-    private fun checkProcessing() = check(status.isProcessing()) {
+    private fun checkBufferIsProcessing() = check(status.isProcessing()) {
         "Record buffer is not processing, [status: $status]"
     }
 
-    private fun markPulled() {
-        val unpulled = queue.size - pulledBatchSizes.values.sum()
+    private fun List<R>.toBatches(partial: Boolean) = this
+        .windowed(size = batchSize, step = batchSize, partialWindows = partial)
+        .map(Batch.Factory::of)
 
-        (0 until unpulled step batchSize).forEach { offset ->
-            pulledBatchSizes[UUID.randomUUID()] = minOf(batchSize, unpulled - offset)
-        }
+    // Records of a batch lie together, at the head unless an earlier batch failed: found by identity, not equality.
+    private fun resolveRecords(batch: Batch<R>): MutableList<R> {
+        val from = queue.indexOfFirst { record -> record === batch.records.first() }
+
+        require(from >= 0) { "Batch is not in the buffer, [batch: $batch]" }
+
+        return queue.subList(from, from + batch.size)
     }
-
-    private fun toPulledBatches(): List<Batch<R>> {
-        var from = 0
-
-        return pulledBatchSizes.map { (id, size) ->
-            val records = queue.subList(from, from + size).toList()
-            from += size
-
-            Batch.of(records, id)
-        }
-    }
-
-    private fun resolveOffset(batchId: UUID) = pulledBatchSizes
-        .entries
-        .takeWhile { (id, _) -> id != batchId }
-        .sumOf { (_, size) -> size }
 }
