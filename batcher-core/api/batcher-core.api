@@ -83,27 +83,42 @@ public abstract interface class pro/vlprojects/batcher/buffer/admission/Admissio
 	public abstract fun isExceeded ()Z
 }
 
-public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPolicy : pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
-	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
+public final class pro/vlprojects/batcher/buffer/admission/AgeAdmissionPolicy : pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/TimeUsage;Ljava/time/Duration;)V
 	public fun admits (Ljava/util/Collection;)Z
-	public final fun getCapacity ()Ljava/lang/Comparable;
+	public fun getName ()Ljava/lang/String;
+	public final fun getThreshold ()Ljava/time/Duration;
+	public fun isExceeded ()Z
+}
+
+public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPolicy : pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/CountUsage;I)V
+	public fun admits (Ljava/util/Collection;)Z
+	public final fun getCapacity ()I
 	public fun getName ()Ljava/lang/String;
 	public fun isExceeded ()Z
+}
+
+public final class pro/vlprojects/batcher/buffer/eviction/AgeEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/TimeUsage;Ljava/time/Duration;)V
+	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public final fun getThreshold ()Ljava/time/Duration;
+	public fun isEvictionRequired ()Z
+}
+
+public final class pro/vlprojects/batcher/buffer/eviction/CapacityEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/CountUsage;I)V
+	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public final fun getThreshold ()I
+	public fun isEvictionRequired ()Z
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
 	public abstract fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isEvictionRequired ()Z
-}
-
-public final class pro/vlprojects/batcher/buffer/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
-	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;Z)V
-	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
-	public fun getName ()Ljava/lang/String;
-	public final fun getPartial ()Z
-	public final fun getThreshold ()Ljava/lang/Comparable;
-	public fun isEvictionRequired ()Z
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/usage/BufferUsage {
