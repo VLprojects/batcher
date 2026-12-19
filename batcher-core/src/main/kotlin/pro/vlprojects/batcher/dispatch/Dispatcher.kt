@@ -44,10 +44,12 @@ public class Dispatcher<R : Record<*>>(
             return
         }
 
+        // Lazy on purpose: each policy is asked only after the batches of the one before it are dispatched.
         policies
-            .firstOrNull(EvictionPolicy::isEvictionRequired)
-            ?.evict(buffer)
-            ?.forEach(::broadcast)
+            .asSequence()
+            .filter(EvictionPolicy::isEvictionRequired)
+            .flatMap { policy -> policy.evict(buffer) }
+            .forEach(::broadcast)
     }
 
     private fun broadcast(batch: Batch<R>) {

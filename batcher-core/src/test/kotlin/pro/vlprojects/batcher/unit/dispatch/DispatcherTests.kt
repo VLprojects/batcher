@@ -44,17 +44,31 @@ class DispatcherTests {
     }
 
     @Test
-    fun `the first policy that requires eviction decides whether the pull is partial`() {
+    fun `every policy that requires eviction pulls in turn`() {
         val policies = listOf(
-            FixedEvictionPolicy(required = false, partial = true),
             FixedEvictionPolicy(required = true, partial = false),
+            FixedEvictionPolicy(required = false, partial = false),
             FixedEvictionPolicy(required = true, partial = true),
         )
         val dispatcher = createDispatcher(policies, listOf(listener))
 
         dispatcher.dispatch()
 
+        assertEquals(listOf(false, true), buffer.pulls)
+    }
+
+    @Test
+    fun `a policy is asked only after the batches of the one before it are dispatched`() {
+        val policies = listOf(
+            FixedEvictionPolicy(required = true, partial = false),
+            FixedEvictionPolicy(required = { buffer.unacknowledged.isNotEmpty() }, partial = true),
+        )
+        val dispatcher = createDispatcher(policies, listOf(listener))
+
+        dispatcher.dispatch()
+
         assertEquals(listOf(false), buffer.pulls)
+        assertEquals(listOf(batch), listener.handled)
     }
 
     @Test
