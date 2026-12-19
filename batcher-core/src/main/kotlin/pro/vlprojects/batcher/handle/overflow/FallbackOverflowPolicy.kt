@@ -12,7 +12,7 @@ public class FallbackOverflowPolicy<R : Record<*>>(
 
     private val logger = LoggerFactory.getLogger(FallbackOverflowPolicy::class.java)
 
-    override fun onOverflow(batch: Batch<R>, delegate: BatchHandler<R>) {
+    override fun divert(batch: Batch<R>, delegate: BatchHandler<R>) {
         fallback.handle(batch.records)
 
         logger.atWarn().log { "Batch queue is full, the batch is handed to the fallback, [batch: $batch]" }

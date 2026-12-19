@@ -7,16 +7,16 @@ import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.restoreInterruption
 
 // One bad record fails a whole insert, and the handler does not say which: each record gets a try of its own.
-public class ScanningRecoveryPolicy<R : Record<*>> : RecoveryPolicy<R> {
+public class OneByOneRecoveryPolicy<R : Record<*>> : RecoveryPolicy<R> {
 
-    private val logger = LoggerFactory.getLogger(ScanningRecoveryPolicy::class.java)
+    private val logger = LoggerFactory.getLogger(OneByOneRecoveryPolicy::class.java)
 
     override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> = when (failure) {
         is InterruptedException -> batch.records
-        else -> scan(batch, failure, handler)
+        else -> handleOneByOne(batch, failure, handler)
     }
 
-    private fun scan(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> {
+    private fun handleOneByOne(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> {
         logger
             .atWarn()
             .setCause(failure)
@@ -25,7 +25,10 @@ public class ScanningRecoveryPolicy<R : Record<*>> : RecoveryPolicy<R> {
         val unrecovered = mutableListOf<R>()
 
         for ((index, record) in batch.records.withIndex()) {
-            val recordFailure = handleRecord(record, handler) ?: continue
+            val recordFailure = handler
+                .runCatching { handle(record) }
+                .exceptionOrNull()
+                ?: continue
 
             if (recordFailure is InterruptedException) {
                 recordFailure.restoreInterruption()
@@ -39,10 +42,4 @@ public class ScanningRecoveryPolicy<R : Record<*>> : RecoveryPolicy<R> {
 
         return unrecovered
     }
-
-    private fun handleRecord(record: R, handler: BatchHandler<R>) = record
-        .let(::listOf)
-        .let(Batch.Factory::of)
-        .let { single -> handler.runCatching { handle(single) } }
-        .exceptionOrNull()
 }

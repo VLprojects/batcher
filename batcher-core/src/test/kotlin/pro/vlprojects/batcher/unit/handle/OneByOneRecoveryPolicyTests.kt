@@ -4,10 +4,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.handle.recovery.ScanningRecoveryPolicy
+import pro.vlprojects.batcher.dispatch.BatchHandler
+import pro.vlprojects.batcher.handle.recovery.OneByOneRecoveryPolicy
 import pro.vlprojects.batcher.unit.TestRecord
 
-class ScanningRecoveryPolicyTests {
+class OneByOneRecoveryPolicyTests {
 
     private val first = TestRecord("first")
 
@@ -19,7 +20,7 @@ class ScanningRecoveryPolicyTests {
 
     private val failure = IllegalStateException("Insert failed")
 
-    private val policy = ScanningRecoveryPolicy<TestRecord>()
+    private val policy = OneByOneRecoveryPolicy<TestRecord>()
 
     @Test
     fun `the records are handled one by one`() {
@@ -42,7 +43,27 @@ class ScanningRecoveryPolicyTests {
     }
 
     @Test
-    fun `an interrupted batch is left unrecovered without a scan`() {
+    fun `a record goes to the handler as a record`() {
+        val handled = mutableListOf<TestRecord>()
+        val handler = object : BatchHandler<TestRecord> {
+            override fun start() {}
+
+            override fun stop() {}
+
+            override fun handle(batch: Batch<TestRecord>) {}
+
+            override fun handle(record: TestRecord) {
+                handled.add(record)
+            }
+        }
+
+        policy.recover(batch, failure, handler)
+
+        assertEquals(batch.records, handled)
+    }
+
+    @Test
+    fun `an interrupted batch is left unrecovered without a try one by one`() {
         val handler = ScriptedHandler()
 
         val unrecovered = policy.recover(batch, InterruptedException(), handler)
@@ -52,7 +73,7 @@ class ScanningRecoveryPolicyTests {
     }
 
     @Test
-    fun `an interruption during the scan leaves the rest of the records unrecovered`() {
+    fun `an interruption one by one leaves the rest of the records unrecovered`() {
         val handler = ScriptedHandler { attempt ->
             if (attempt.records == listOf(second)) {
                 throw InterruptedException()

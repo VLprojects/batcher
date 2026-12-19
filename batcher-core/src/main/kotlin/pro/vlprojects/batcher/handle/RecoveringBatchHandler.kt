@@ -21,35 +21,35 @@ public class RecoveringBatchHandler<R : Record<*>>(
     override fun handle(batch: Batch<R>) {
         val failure = delegate
             .runCatching { handle(batch) }
+            .onFailure(Throwable::restoreInterruption)
             .exceptionOrNull()
             ?: return
 
-        failure.restoreInterruption()
+        val unrecovered = policies.fold(batch.records) { records, policy -> applyPolicy(policy, records, failure) }
 
-        val unrecovered = policies.fold<RecoveryPolicy<R>, Batch<R>?>(batch) { remaining, policy ->
-            remaining?.let { records -> applyPolicy(policy, records, failure) }
-        }
-
-        if (unrecovered != null) {
+        if (unrecovered.isNotEmpty()) {
             throw failure
         }
     }
 
-    private fun applyPolicy(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = policy
-        .runCatching { recover(batch, failure, delegate) }
-        .map { records -> records.takeIf(List<R>::isNotEmpty)?.let(Batch.Factory::of) }
-        .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }
-        .getOrDefault(batch)
+    override fun handle(record: R): Unit = delegate.handle(record)
 
-    private fun logPolicyFailure(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) {
-        failure.restoreInterruption()
+    private fun applyPolicy(policy: RecoveryPolicy<R>, records: List<R>, failure: Throwable): List<R> {
+        if (records.isEmpty()) {
+            return records
+        }
 
-        logger
-            .atWarn()
-            .setCause(failure)
-            .log { "Recovery policy failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
+        val batch = Batch.of(records)
+
+        return policy
+            .runCatching { recover(batch, failure, delegate) }
+            .onFailure(Throwable::restoreInterruption)
+            .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }
+            .getOrDefault(records)
     }
-}
 
-public fun <R : Record<*>> BatchHandler<R>.recovering(policies: List<RecoveryPolicy<R>>): RecoveringBatchHandler<R> =
-    RecoveringBatchHandler(this, policies)
+    private fun logPolicyFailure(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = logger
+        .atWarn()
+        .setCause(failure)
+        .log { "Recovery policy failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
+}

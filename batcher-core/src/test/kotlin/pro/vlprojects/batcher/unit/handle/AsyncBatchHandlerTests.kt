@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.AsyncBatchHandler
 import pro.vlprojects.batcher.handle.async
@@ -46,7 +47,7 @@ class AsyncBatchHandlerTests {
     @Test
     fun `stopping handles the queued batches before it stops the delegate`() {
         val delegate = ScriptedHandler { Thread.sleep(20) }
-        val handler = startHandler(delegate, queueCapacity = 3)
+        val handler = startHandler(delegate, capacity = 3)
         val batches = List(3) { index -> Batch.of(listOf(TestRecord("record $index"))) }
 
         batches.forEach(handler::handle)
@@ -92,7 +93,7 @@ class AsyncBatchHandlerTests {
     @Test
     fun `a failed overflow policy passes the batch to the next one`() {
         val fallback = RecordingFallback(failure = IllegalStateException("Fallback is unavailable"))
-        val policies = listOf(FallbackOverflowPolicy(fallback), DiscardOverflowPolicy())
+        val policies = listOf(FallbackOverflowPolicy(fallback), DiscardOverflowPolicy(Level.WARN))
         val handler = fillQueue(ScriptedHandler { release.await() }, policies)
 
         assertDoesNotThrow { handler.handle(batch) }
@@ -131,7 +132,7 @@ class AsyncBatchHandlerTests {
 
     @Test
     fun `the queue capacity must be positive`() {
-        assertThrows<IllegalArgumentException> { createHandler(ScriptedHandler(), queueCapacity = 0) }
+        assertThrows<IllegalArgumentException> { createHandler(ScriptedHandler(), capacity = 0) }
     }
 
     private fun awaitReleaseOnHandlerThread() {
@@ -142,25 +143,24 @@ class AsyncBatchHandlerTests {
 
     private fun fillQueue(
         delegate: ScriptedHandler,
-        overflowPolicies: List<OverflowPolicy<TestRecord>>,
-    ) = startHandler(delegate, queueCapacity = 1, overflowPolicies = overflowPolicies).apply {
+        policies: List<OverflowPolicy<TestRecord>>,
+    ) = startHandler(delegate, capacity = 1, policies = policies).apply {
         handle(batch)
         awaitUntil { delegate.attempted.isNotEmpty() }
-        handle(batch)
     }
 
     private fun startHandler(
         delegate: ScriptedHandler,
-        queueCapacity: Int = 10,
-        overflowPolicies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
-    ) = createHandler(delegate, queueCapacity, overflowPolicies).apply { start() }
+        capacity: Int = 10,
+        policies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
+    ) = createHandler(delegate, capacity, policies).apply { start() }
 
     private fun createHandler(
         delegate: ScriptedHandler,
-        queueCapacity: Int = 10,
-        overflowPolicies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
+        capacity: Int = 10,
+        policies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
     ) = delegate
         .recovering(emptyList())
-        .async(queueCapacity, testThreadFactory(), overflowPolicies)
+        .async(capacity, testThreadFactory(), policies)
         .also(handlers::add)
 }
