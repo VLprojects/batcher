@@ -36,7 +36,8 @@ public class TimeUsage(
         earliestAcceptanceTime.set(acceptanceTimes.firstOrNull())
     }
 
-    private fun measureElapsed(since: Instant?) = since
-        ?.let { start -> Duration.between(start, instantSource.instant()) }
-        ?: Duration.ZERO
+    private fun measureElapsed(since: Instant?) = when (since) {
+        null -> Duration.ZERO
+        else -> Duration.between(since, instantSource.instant())
+    }
 }
