@@ -21,9 +21,9 @@ class DispatchingBuffer(
 
     override fun offer(records: Collection<TestRecord>) = false
 
-    override fun pull(partialBatches: Boolean) = unacknowledged
+    override fun pull(partial: Boolean) = unacknowledged
         .toList()
-        .also { pulls.add(partialBatches) }
+        .also { pulls.add(partial) }
 
     override fun flush() = unacknowledged
         .toList()

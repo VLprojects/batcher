@@ -101,7 +101,7 @@ public final class pro/vlprojects/batcher/buffer/eviction/ThresholdEvictionPolic
 	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;Z)V
 	public fun evict (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
-	public final fun getPartialBatches ()Z
+	public final fun getPartial ()Z
 	public final fun getThreshold ()Ljava/lang/Comparable;
 	public fun isEvictionRequired ()Z
 }

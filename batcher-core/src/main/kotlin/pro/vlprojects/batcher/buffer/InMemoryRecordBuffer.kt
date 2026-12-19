@@ -56,12 +56,12 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         admitted
     }
 
-    override fun pull(partialBatches: Boolean): List<Batch<R>> = lock.withLock {
+    override fun pull(partial: Boolean): List<Batch<R>> = lock.withLock {
         checkBufferIsProcessing()
 
         when {
             queue.size >= batchSize -> cutBatches(partialWindows = false)
-            partialBatches -> cutBatches(partialWindows = true)
+            partial -> cutBatches(partialWindows = true)
             else -> emptyList()
         }
     }

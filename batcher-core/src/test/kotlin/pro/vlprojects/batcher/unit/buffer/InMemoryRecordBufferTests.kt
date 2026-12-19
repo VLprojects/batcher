@@ -41,41 +41,41 @@ class InMemoryRecordBufferTests {
     }
 
     @Test
-    fun `pull without partial batches leaves the records short of a full batch waiting`() {
+    fun `a full pull leaves the records short of a full batch waiting`() {
         val buffer = startBuffer(batchSize = 2)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
 
-        val batches = buffer.pull(partialBatches = false)
+        val batches = buffer.pull(partial = false)
 
         assertEquals(listOf(listOf(TestRecord("first"), TestRecord("second"))), batches.map(Batch<TestRecord>::records))
     }
 
     @Test
-    fun `pull with partial batches leaves the records short of a full batch waiting while a full one is ready`() {
+    fun `a partial pull leaves the records short of a full batch waiting while a full one is ready`() {
         val buffer = startBuffer(batchSize = 2)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
 
-        val batches = buffer.pull(partialBatches = true)
+        val batches = buffer.pull(partial = true)
 
         assertEquals(listOf(listOf(TestRecord("first"), TestRecord("second"))), batches.map(Batch<TestRecord>::records))
     }
 
     @Test
-    fun `pull with partial batches hands over the records as one batch while no full one is ready`() {
+    fun `a partial pull hands over the records as one batch while no full one is ready`() {
         val buffer = startBuffer(batchSize = 3)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second")))
 
-        val batches = buffer.pull(partialBatches = true)
+        val batches = buffer.pull(partial = true)
 
         assertEquals(listOf(listOf(TestRecord("first"), TestRecord("second"))), batches.map(Batch<TestRecord>::records))
     }
 
     @Test
-    fun `pull without partial batches hands over nothing while no full batch is ready`() {
+    fun `a full pull hands over nothing while no full batch is ready`() {
         val buffer = startBuffer(batchSize = 3)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second")))
 
-        assertEquals(emptyList<Any>(), buffer.pull(partialBatches = false))
+        assertEquals(emptyList<Any>(), buffer.pull(partial = false))
     }
 
     @Test
@@ -95,10 +95,10 @@ class InMemoryRecordBufferTests {
     fun `the records of a batch not acknowledged come again`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
-        buffer.pull(partialBatches = true)
+        buffer.pull(partial = true)
         buffer.offer(listOf(TestRecord("second")))
 
-        val repulled = buffer.pull(partialBatches = true)
+        val repulled = buffer.pull(partial = true)
 
         assertEquals(
             listOf(listOf(TestRecord("first"), TestRecord("second"))),
@@ -111,9 +111,9 @@ class InMemoryRecordBufferTests {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
 
-        buffer.acknowledge(buffer.pull(partialBatches = true).single())
+        buffer.acknowledge(buffer.pull(partial = true).single())
 
-        assertEquals(emptyList<Any>(), buffer.pull(partialBatches = true))
+        assertEquals(emptyList<Any>(), buffer.pull(partial = true))
         assertEquals(0, count.measure())
     }
 
@@ -122,11 +122,11 @@ class InMemoryRecordBufferTests {
         val buffer = startBuffer(batchSize = 1)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second"), TestRecord("third")))
 
-        buffer.acknowledge(buffer.pull(partialBatches = true)[1])
+        buffer.acknowledge(buffer.pull(partial = true)[1])
 
         assertEquals(
             listOf(listOf(TestRecord("first")), listOf(TestRecord("third"))),
-            buffer.pull(partialBatches = true).map(Batch<TestRecord>::records),
+            buffer.pull(partial = true).map(Batch<TestRecord>::records),
         )
         assertEquals(2, count.measure())
     }
@@ -143,7 +143,7 @@ class InMemoryRecordBufferTests {
     fun `a batch cannot be acknowledged twice`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
-        val batch = buffer.pull(partialBatches = true).single()
+        val batch = buffer.pull(partial = true).single()
         buffer.acknowledge(batch)
 
         assertThrows<IllegalArgumentException> { buffer.acknowledge(batch) }
@@ -153,7 +153,7 @@ class InMemoryRecordBufferTests {
     fun `flush hands over every record not acknowledged`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first")))
-        buffer.pull(partialBatches = true)
+        buffer.pull(partial = true)
         buffer.offer(listOf(TestRecord("second")))
 
         val flushed = buffer.flush()
@@ -165,7 +165,7 @@ class InMemoryRecordBufferTests {
     fun `the batches pulled still count as records of the buffer`() {
         val buffer = startBuffer(capacity = 2)
         buffer.offer(listOf(TestRecord("first"), TestRecord("second")))
-        buffer.pull(partialBatches = true)
+        buffer.pull(partial = true)
 
         assertEquals(2, count.measure())
         assertFalse(buffer.offer(listOf(TestRecord("third"))))
@@ -191,7 +191,7 @@ class InMemoryRecordBufferTests {
     fun `the time usage counts the batches pulled until they are acknowledged`() {
         val buffer = startBuffer()
         buffer.offer(listOf(TestRecord("first", acceptedAt = now.minusSeconds(5))))
-        val pulled = buffer.pull(partialBatches = true).single()
+        val pulled = buffer.pull(partial = true).single()
         buffer.offer(listOf(TestRecord("second", acceptedAt = now.minusSeconds(2))))
 
         assertEquals(Duration.ofSeconds(5), time.measure())
@@ -214,7 +214,7 @@ class InMemoryRecordBufferTests {
         buffer.stop()
 
         assertThrows<IllegalStateException> { buffer.offer(listOf(TestRecord("first"))) }
-        assertThrows<IllegalStateException> { buffer.pull(partialBatches = true) }
+        assertThrows<IllegalStateException> { buffer.pull(partial = true) }
     }
 
     @Test

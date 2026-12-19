@@ -6,12 +6,12 @@ import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 
 class FixedEvictionPolicy(
     private val required: Boolean,
-    private val partialBatches: Boolean = false,
+    private val partial: Boolean = false,
 ) : EvictionPolicy {
 
     override val name = "fixed"
 
     override fun isEvictionRequired() = required
 
-    override fun <R : Record<*>> evict(pull: (partialBatches: Boolean) -> List<Batch<R>>) = pull(partialBatches)
+    override fun <R : Record<*>> evict(pull: (partial: Boolean) -> List<Batch<R>>) = pull(partial)
 }

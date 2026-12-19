@@ -9,5 +9,5 @@ public interface EvictionPolicy {
 
     public fun isEvictionRequired(): Boolean
 
-    public fun <R : Record<*>> evict(pull: (partialBatches: Boolean) -> List<Batch<R>>): List<Batch<R>>
+    public fun <R : Record<*>> evict(pull: (partial: Boolean) -> List<Batch<R>>): List<Batch<R>>
 }

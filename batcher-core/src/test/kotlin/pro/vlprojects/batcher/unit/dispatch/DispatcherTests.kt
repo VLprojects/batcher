@@ -44,11 +44,11 @@ class DispatcherTests {
     }
 
     @Test
-    fun `the first policy that requires eviction decides whether partial batches leave`() {
+    fun `the first policy that requires eviction decides whether the pull is partial`() {
         val policies = listOf(
-            FixedEvictionPolicy(required = false, partialBatches = true),
-            FixedEvictionPolicy(required = true, partialBatches = false),
-            FixedEvictionPolicy(required = true, partialBatches = true),
+            FixedEvictionPolicy(required = false, partial = true),
+            FixedEvictionPolicy(required = true, partial = false),
+            FixedEvictionPolicy(required = true, partial = true),
         )
         val dispatcher = createDispatcher(policies, listOf(listener))
 

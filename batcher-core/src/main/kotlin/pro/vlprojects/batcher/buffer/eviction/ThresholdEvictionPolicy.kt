@@ -8,11 +8,10 @@ public class ThresholdEvictionPolicy<V : Comparable<V>>(
     override val name: String,
     private val usage: BufferUsage<*, V>,
     public val threshold: V,
-    public val partialBatches: Boolean,
+    public val partial: Boolean,
 ) : EvictionPolicy {
 
     override fun isEvictionRequired(): Boolean = usage.measure() >= threshold
 
-    override fun <R : Record<*>> evict(pull: (partialBatches: Boolean) -> List<Batch<R>>): List<Batch<R>> =
-        pull(partialBatches)
+    override fun <R : Record<*>> evict(pull: (partial: Boolean) -> List<Batch<R>>): List<Batch<R>> = pull(partial)
 }

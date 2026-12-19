@@ -25,9 +25,9 @@ class EvictionPolicyTests {
     }
 
     @Test
-    fun `the threshold policy pulls partial batches only when told to`() {
+    fun `the threshold policy pulls partial only when told to`() {
         val pulls = mutableListOf<Boolean>()
-        val pull = { partialBatches: Boolean -> emptyList<Batch<TestRecord>>().also { pulls.add(partialBatches) } }
+        val pull = { partial: Boolean -> emptyList<Batch<TestRecord>>().also { pulls.add(partial) } }
 
         createSizePolicy(usage = 2).evict(pull)
         createDurationPolicy(usage = Duration.ofSeconds(1)).evict(pull)
@@ -36,8 +36,8 @@ class EvictionPolicyTests {
     }
 
     private fun createSizePolicy(usage: Int) =
-        ThresholdEvictionPolicy("size", FixedBufferUsage(usage), threshold = 2, partialBatches = false)
+        ThresholdEvictionPolicy("size", FixedBufferUsage(usage), threshold = 2, partial = false)
 
     private fun createDurationPolicy(usage: Duration) =
-        ThresholdEvictionPolicy("duration", FixedBufferUsage(usage), Duration.ofSeconds(1), partialBatches = true)
+        ThresholdEvictionPolicy("duration", FixedBufferUsage(usage), Duration.ofSeconds(1), partial = true)
 }
