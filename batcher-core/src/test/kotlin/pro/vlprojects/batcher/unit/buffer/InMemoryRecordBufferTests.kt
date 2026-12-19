@@ -233,6 +233,6 @@ class InMemoryRecordBufferTests {
     ) = InMemoryRecordBuffer<TestRecord>(
         batchSize = batchSize,
         usages = listOf(count, time),
-        policies = listOf(CapacityAdmissionPolicy("record-count", count, capacity)),
+        policies = listOf(CapacityAdmissionPolicy(count, capacity)),
     )
 }
