@@ -1,16 +1,20 @@
 package pro.vlprojects.batcher.unit.buffer
 
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
-import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
-import java.time.Duration
+import pro.vlprojects.batcher.Record
+import pro.vlprojects.batcher.buffer.usage.BufferUsage
 
-class FixedBufferUsage(
-    private val recordCount: Int = 0,
-    private val maxRecordWait: Duration = Duration.ZERO,
-) : RecordCountUsage,
-    RecordWaitUsage {
+class FixedBufferUsage<V>(
+    private val value: V,
+) : BufferUsage<Record<*>, V> {
 
-    override fun countRecords() = recordCount
+    override fun add(records: Collection<Record<*>>) {}
 
-    override fun measureMaxRecordWait() = maxRecordWait
+    override fun remove(records: Collection<Record<*>>) {}
+
+    override fun measure() = value
+
+    override fun estimate(
+        adding: Collection<Record<*>>,
+        removing: Collection<Record<*>>,
+    ) = value
 }

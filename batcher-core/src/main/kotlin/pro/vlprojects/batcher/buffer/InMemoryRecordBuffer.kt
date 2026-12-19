@@ -4,25 +4,17 @@ import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
-import pro.vlprojects.batcher.buffer.limiter.BufferLimiter
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
-import pro.vlprojects.batcher.buffer.usage.RecordWaitUsage
-import java.time.Duration
-import java.time.Instant
-import java.time.InstantSource
+import pro.vlprojects.batcher.buffer.admission.AdmissionPolicy
+import pro.vlprojects.batcher.buffer.usage.BufferUsage
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 public class InMemoryRecordBuffer<R : Record<*>>(
     public val batchSize: Int,
-    private val limiters: List<BufferLimiter<R, RecordCountUsage>>,
-    private val instantSource: InstantSource = InstantSource.system(),
-) : RecordBuffer<R>,
-    RecordCountUsage,
-    RecordWaitUsage {
+    private val usages: List<BufferUsage<R, *>>,
+    private val admissionPolicies: List<AdmissionPolicy<R>>,
+) : RecordBuffer<R> {
 
     private val logger = LoggerFactory.getLogger(InMemoryRecordBuffer::class.java)
 
@@ -35,11 +27,6 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
     // The size of every batch pulled and not acknowledged, in the order pulled.
     private val pulledBatchSizes = LinkedHashMap<UUID, Int>()
-
-    // Written under the lock and read without it: policies and scrapes must not wait for an offer.
-    private val recordCount = AtomicInteger()
-
-    private val oldestAcceptedAt = AtomicReference<Instant?>()
 
     init {
         require(batchSize > 0) { "Batch size must be positive, [batchSize: $batchSize]" }
@@ -58,11 +45,11 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     override fun offer(records: Collection<R>): Boolean = lock.withLock {
         checkProcessing()
 
-        val admitted = limiters.all { limiter -> limiter.admits(this, records) }
+        val admitted = admissionPolicies.all { policy -> policy.admits(records) }
 
         if (admitted) {
             queue.addAll(records)
-            refreshUsage()
+            usages.forEach { usage -> usage.add(records) }
         }
 
         admitted
@@ -84,20 +71,15 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
         val size = requireNotNull(pulledBatchSizes[batch.id]) { "Batch is not pulled, [batch: $batch]" }
         val from = resolveOffset(batch.id)
+        val records = queue.subList(from, from + size)
 
-        queue.subList(from, from + size).clear()
+        usages.forEach { usage -> usage.remove(records) }
+        records.clear()
         pulledBatchSizes.remove(batch.id)
-        refreshUsage()
     }
 
-    override fun countRecords(): Int = recordCount.get()
-
-    override fun measureMaxRecordWait(): Duration = oldestAcceptedAt
-        .get()
-        ?.let { acceptedAt -> Duration.between(acceptedAt, instantSource.instant()) }
-        ?: Duration.ZERO
-
-    override fun toString(): String = "InMemoryRecordBuffer[batchSize: $batchSize, limiters: $limiters]"
+    override fun toString(): String =
+        "InMemoryRecordBuffer[batchSize: $batchSize, usages: $usages, admissionPolicies: $admissionPolicies]"
 
     private fun checkProcessing() = check(status.isProcessing()) {
         "Record buffer is not processing, [status: $status]"
@@ -126,9 +108,4 @@ public class InMemoryRecordBuffer<R : Record<*>>(
         .entries
         .takeWhile { (id, _) -> id != batchId }
         .sumOf { (_, size) -> size }
-
-    private fun refreshUsage() {
-        recordCount.set(queue.size)
-        oldestAcceptedAt.set(queue.firstOrNull()?.acceptedAt)
-    }
 }

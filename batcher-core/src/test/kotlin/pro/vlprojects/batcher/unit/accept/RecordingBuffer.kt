@@ -2,22 +2,17 @@ package pro.vlprojects.batcher.unit.accept
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.RecordBuffer
-import pro.vlprojects.batcher.buffer.limiter.RecordCountCapacityLimiter
-import pro.vlprojects.batcher.buffer.usage.RecordCountUsage
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecordingBuffer(
-    capacity: Int = Int.MAX_VALUE,
-) : RecordBuffer<TestRecord>,
-    RecordCountUsage {
+    private val capacity: Int = Int.MAX_VALUE,
+) : RecordBuffer<TestRecord> {
 
     val added = mutableListOf<TestRecord>()
 
     var starts = 0
 
     var stops = 0
-
-    private val limiter = RecordCountCapacityLimiter(capacity)
 
     override fun start() {
         starts++
@@ -27,8 +22,7 @@ class RecordingBuffer(
         stops++
     }
 
-    override fun offer(records: Collection<TestRecord>) = limiter
-        .admits(this, records)
+    override fun offer(records: Collection<TestRecord>) = (added.size + records.size <= capacity)
         .also { admitted -> if (admitted) added.addAll(records) }
 
     override fun pull() = emptyList<Batch<TestRecord>>()
@@ -36,6 +30,4 @@ class RecordingBuffer(
     override fun flush() = emptyList<Batch<TestRecord>>()
 
     override fun acknowledge(batch: Batch<TestRecord>) {}
-
-    override fun countRecords() = added.size
 }
