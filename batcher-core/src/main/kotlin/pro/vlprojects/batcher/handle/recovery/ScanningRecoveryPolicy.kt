@@ -70,7 +70,11 @@ public class ScanningRecoveryPolicy<R : Record<*>>(
     private fun List<Throwable>.throwFirst() {
         val first = firstOrNull() ?: return
 
-        drop(1).forEach(first::addSuppressed)
+        // A policy may throw one instance for every record, and a throwable cannot suppress itself.
+        this
+            .drop(1)
+            .filterNot { failure -> failure === first }
+            .forEach(first::addSuppressed)
 
         throw first
     }
