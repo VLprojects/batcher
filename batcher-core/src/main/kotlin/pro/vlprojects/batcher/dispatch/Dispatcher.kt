@@ -5,7 +5,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.LifecycleStatus
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.RecordBuffer
-import pro.vlprojects.batcher.dispatch.eviction.EvictionPolicy
+import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 

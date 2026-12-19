@@ -1,10 +1,9 @@
-package pro.vlprojects.batcher.unit.dispatch
+package pro.vlprojects.batcher.unit.buffer
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import pro.vlprojects.batcher.dispatch.eviction.ThresholdEvictionPolicy
-import pro.vlprojects.batcher.unit.buffer.FixedBufferUsage
+import pro.vlprojects.batcher.buffer.eviction.ThresholdEvictionPolicy
 import java.time.Duration
 
 class EvictionPolicyTests {

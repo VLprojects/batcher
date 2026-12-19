@@ -1,6 +1,6 @@
-package pro.vlprojects.batcher.unit.dispatch
+package pro.vlprojects.batcher.unit.buffer
 
-import pro.vlprojects.batcher.dispatch.eviction.EvictionPolicy
+import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 
 class FixedEvictionPolicy(
     private val ready: Boolean,

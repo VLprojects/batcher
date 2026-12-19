@@ -91,6 +91,18 @@ public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPoli
 	public fun isExceeded ()Z
 }
 
+public abstract interface class pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun isEvictionRequired ()Z
+}
+
+public final class pro/vlprojects/batcher/buffer/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
+	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
+	public fun getName ()Ljava/lang/String;
+	public final fun getThreshold ()Ljava/lang/Comparable;
+	public fun isEvictionRequired ()Z
+}
+
 public abstract interface class pro/vlprojects/batcher/buffer/usage/BufferUsage {
 	public abstract fun estimate (Ljava/util/Collection;Ljava/util/Collection;)Ljava/lang/Object;
 	public static synthetic fun estimate$default (Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/util/Collection;Ljava/util/Collection;ILjava/lang/Object;)Ljava/lang/Object;
@@ -136,18 +148,6 @@ public final class pro/vlprojects/batcher/dispatch/Dispatcher {
 	public final fun dispatch ()V
 	public final fun start ()V
 	public final fun stop ()V
-}
-
-public abstract interface class pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
-	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun isEvictionRequired ()Z
-}
-
-public final class pro/vlprojects/batcher/dispatch/eviction/ThresholdEvictionPolicy : pro/vlprojects/batcher/dispatch/eviction/EvictionPolicy {
-	public fun <init> (Ljava/lang/String;Lpro/vlprojects/batcher/buffer/usage/BufferUsage;Ljava/lang/Comparable;)V
-	public fun getName ()Ljava/lang/String;
-	public final fun getThreshold ()Ljava/lang/Comparable;
-	public fun isEvictionRequired ()Z
 }
 
 public abstract interface class pro/vlprojects/batcher/fallback/RecordFallback {

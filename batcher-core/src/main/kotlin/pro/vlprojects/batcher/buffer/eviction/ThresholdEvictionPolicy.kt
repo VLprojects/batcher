@@ -1,4 +1,4 @@
-package pro.vlprojects.batcher.dispatch.eviction
+package pro.vlprojects.batcher.buffer.eviction
 
 import pro.vlprojects.batcher.buffer.usage.BufferUsage
 

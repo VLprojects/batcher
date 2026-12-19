@@ -4,12 +4,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import pro.vlprojects.batcher.dispatch.BatchListener
 import pro.vlprojects.batcher.dispatch.DispatchScheduler
 import pro.vlprojects.batcher.dispatch.Dispatcher
-import pro.vlprojects.batcher.dispatch.eviction.EvictionPolicy
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
+import pro.vlprojects.batcher.unit.buffer.FixedEvictionPolicy
 import java.time.Duration
 
 class DispatcherTests {

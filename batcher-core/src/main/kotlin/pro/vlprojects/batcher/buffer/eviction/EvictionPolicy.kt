@@ -1,4 +1,4 @@
-package pro.vlprojects.batcher.dispatch.eviction
+package pro.vlprojects.batcher.buffer.eviction
 
 public interface EvictionPolicy {
 
