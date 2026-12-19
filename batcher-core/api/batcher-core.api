@@ -235,7 +235,7 @@ public abstract interface class pro/vlprojects/batcher/handle/recovery/RecoveryP
 }
 
 public final class pro/vlprojects/batcher/handle/recovery/SplittingRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
-	public fun <init> (I)V
+	public fun <init> (Ljava/util/List;)V
 	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Ljava/util/List;
 }
 

@@ -16,75 +16,94 @@ class SplittingRecoveryPolicyTests {
 
     private val third = TestRecord("third")
 
-    private val batch = Batch.of(listOf(first, second, third))
+    private val fourth = TestRecord("fourth")
+
+    private val batch = Batch.of(listOf(first, second, third, fourth))
 
     private val failure = IllegalStateException("Insert failed")
 
     @Test
-    fun `a size of one handles the records one by one`() {
+    fun `a single step of one handles the records one by one`() {
         val handler = ScriptedHandler()
 
-        val unrecovered = SplittingRecoveryPolicy<TestRecord>(size = 1).recover(batch, failure, handler)
+        val unrecovered = createPolicy(1).recover(batch, failure, handler)
 
         assertEquals(emptyList<Any>(), unrecovered)
-        assertEquals(listOf(listOf(first), listOf(second), listOf(third)), handler.handled)
+        assertEquals(listOf(listOf(first), listOf(second), listOf(third), listOf(fourth)), handler.handled)
     }
 
     @Test
-    fun `the batch is handled in parts of the size`() {
-        val handler = ScriptedHandler()
-
-        SplittingRecoveryPolicy<TestRecord>(size = 2).recover(batch, failure, handler)
-
-        assertEquals(listOf(listOf(first, second), listOf(third)), handler.handled)
-    }
-
-    @Test
-    fun `the records of a failed part are left unrecovered`() {
+    fun `the next step splits only the parts that failed`() {
         val handler = ScriptedHandler { attempt -> check(second !in attempt) { "Insert failed" } }
 
-        val unrecovered = SplittingRecoveryPolicy<TestRecord>(size = 2).recover(batch, failure, handler)
+        val unrecovered = createPolicy(2, 1).recover(batch, failure, handler)
 
-        assertEquals(listOf(first, second), unrecovered)
-        assertEquals(listOf(listOf(third)), handler.handled)
+        assertEquals(listOf(second), unrecovered)
+        assertEquals(listOf(listOf(third, fourth), listOf(first)), handler.handled)
+        assertEquals(
+            listOf(listOf(first, second), listOf(third, fourth), listOf(first), listOf(second)),
+            handler.attempted,
+        )
+    }
+
+    @Test
+    fun `no more steps run once every part is handled`() {
+        val handler = ScriptedHandler()
+
+        createPolicy(2, 1).recover(batch, failure, handler)
+
+        assertEquals(listOf(listOf(first, second), listOf(third, fourth)), handler.attempted)
     }
 
     @Test
     fun `each part keeps the id of the failed batch`() {
         val handler = ScriptedHandler()
 
-        SplittingRecoveryPolicy<TestRecord>(size = 1).recover(batch, failure, handler)
+        createPolicy(1).recover(batch, failure, handler)
 
-        assertEquals(List(3) { batch.id }, handler.ids)
+        assertEquals(List(4) { batch.id }, handler.ids)
     }
 
     @Test
     fun `an interrupted batch is left unrecovered without a split`() {
         val handler = ScriptedHandler()
 
-        val unrecovered = SplittingRecoveryPolicy<TestRecord>(size = 1).recover(batch, InterruptedException(), handler)
+        val unrecovered = createPolicy(1).recover(batch, InterruptedException(), handler)
 
         assertEquals(batch.records, unrecovered)
         assertEquals(emptyList<Any>(), handler.attempted)
     }
 
     @Test
-    fun `an interruption in a part leaves it and the rest unrecovered`() {
+    fun `an interruption in a part leaves it and the rest unrecovered and stops the steps`() {
         val handler = ScriptedHandler { attempt ->
-            if (attempt == listOf(second)) {
+            if (second in attempt) {
                 throw InterruptedException()
             }
         }
 
-        val unrecovered = SplittingRecoveryPolicy<TestRecord>(size = 1).recover(batch, failure, handler)
+        val unrecovered = createPolicy(1).recover(batch, failure, handler)
 
         assertTrue(Thread.interrupted())
-        assertEquals(listOf(second, third), unrecovered)
+        assertEquals(listOf(second, third, fourth), unrecovered)
         assertEquals(listOf(listOf(first)), handler.handled)
     }
 
     @Test
-    fun `the part size must be positive`() {
-        assertThrows<IllegalArgumentException> { SplittingRecoveryPolicy<TestRecord>(size = 0) }
+    fun `the part sizes must not be empty`() {
+        assertThrows<IllegalArgumentException> { createPolicy() }
     }
+
+    @Test
+    fun `the part sizes must be positive`() {
+        assertThrows<IllegalArgumentException> { createPolicy(0) }
+    }
+
+    @Test
+    fun `the part sizes must decrease with every step`() {
+        assertThrows<IllegalArgumentException> { createPolicy(10, 10) }
+        assertThrows<IllegalArgumentException> { createPolicy(1, 10) }
+    }
+
+    private fun createPolicy(vararg sizes: Int) = SplittingRecoveryPolicy<TestRecord>(sizes.toList())
 }

@@ -97,13 +97,12 @@ class RecoveringBatchHandlerTests {
     }
 
     @Test
-    fun `splitting policies in a chain narrow a batch down to the bad record`() {
+    fun `the splitting policy narrows a batch down to the bad record for the fallback`() {
         val third = TestRecord("third")
         val delegate = ScriptedHandler { attempt -> check(second !in attempt) { "Insert failed" } }
         val fallback = RecordingFallback()
         val policies = listOf(
-            SplittingRecoveryPolicy(size = 2),
-            SplittingRecoveryPolicy(size = 1),
+            SplittingRecoveryPolicy(sizes = listOf(2, 1)),
             FallbackRecoveryPolicy(fallback),
         )
 
