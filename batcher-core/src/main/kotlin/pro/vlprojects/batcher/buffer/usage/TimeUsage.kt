@@ -11,7 +11,7 @@ public class TimeUsage(
 ) : BufferUsage<Record<*>, Duration> {
 
     // Records leave out of order and share acceptance times, so the oldest needs every time with its count.
-    private val acceptedAts = SortedMultiset<Instant>()
+    private val acceptanceTimes = SortedMultiset<Instant>()
 
     private val oldestAcceptedAt = AtomicReference<Instant?>()
 
@@ -22,7 +22,7 @@ public class TimeUsage(
     override fun estimate(add: Collection<Record<*>>, remove: Collection<Record<*>>): Duration {
         val oldestLeft = remove
             .map(Record<*>::acceptedAt)
-            .let(acceptedAts::firstOrNullAfterRemoving)
+            .let(acceptanceTimes::firstOrNullAfterRemoving)
         val oldestAdded = add.minOfOrNull(Record<*>::acceptedAt)
 
         return listOfNotNull(oldestLeft, oldestAdded)
@@ -31,9 +31,9 @@ public class TimeUsage(
     }
 
     override fun track(add: Collection<Record<*>>, remove: Collection<Record<*>>) {
-        add.forEach { record -> acceptedAts.add(record.acceptedAt) }
-        remove.forEach { record -> acceptedAts.remove(record.acceptedAt) }
-        oldestAcceptedAt.set(acceptedAts.firstOrNull())
+        add.forEach { record -> acceptanceTimes.add(record.acceptedAt) }
+        remove.forEach { record -> acceptanceTimes.remove(record.acceptedAt) }
+        oldestAcceptedAt.set(acceptanceTimes.firstOrNull())
     }
 
     private fun measureSince(acceptedAt: Instant?) = acceptedAt

@@ -14,10 +14,9 @@ internal class SortedMultiset<E : Comparable<E>> {
     fun remove(element: E) {
         val count = occurrences.getValue(element)
 
-        if (count > 1) {
-            occurrences[element] = count - 1
-        } else {
-            occurrences.remove(element)
+        when {
+            count > 1 -> occurrences[element] = count - 1
+            else -> occurrences.remove(element)
         }
     }
 
@@ -28,9 +27,9 @@ internal class SortedMultiset<E : Comparable<E>> {
             .groupingBy { element -> element }
             .eachCount()
 
-        return occurrences.keys.firstOrNull { element -> hasOccurrencesLeft(element, removedCounts) }
+        return occurrences.keys.firstOrNull { element -> isRetainedAfterRemoving(element, removedCounts) }
     }
 
-    private fun hasOccurrencesLeft(element: E, removedCounts: Map<E, Int>) =
+    private fun isRetainedAfterRemoving(element: E, removedCounts: Map<E, Int>) =
         occurrences.getValue(element) > removedCounts.getOrDefault(element, 0)
 }
