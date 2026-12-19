@@ -3,12 +3,12 @@ package pro.vlprojects.batcher.buffer.admission
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.usage.CountUsage
 
-public class CountAdmissionPolicy(
+public class CapacityAdmissionPolicy(
     private val usage: CountUsage,
     public val capacity: Int,
 ) : AdmissionPolicy<Record<*>> {
 
-    override val name: String = "count"
+    override val name: String = "capacity"
 
     override fun isExceeded(): Boolean = usage.measure() > capacity
 

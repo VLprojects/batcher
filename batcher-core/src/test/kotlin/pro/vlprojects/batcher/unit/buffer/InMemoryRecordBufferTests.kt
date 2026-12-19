@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.InMemoryRecordBuffer
-import pro.vlprojects.batcher.buffer.admission.CountAdmissionPolicy
+import pro.vlprojects.batcher.buffer.admission.CapacityAdmissionPolicy
 import pro.vlprojects.batcher.buffer.usage.CountUsage
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import pro.vlprojects.batcher.unit.TestRecord
@@ -233,6 +233,6 @@ class InMemoryRecordBufferTests {
     ) = InMemoryRecordBuffer<TestRecord>(
         batchSize = batchSize,
         usages = listOf(count, time),
-        policies = listOf(CountAdmissionPolicy(count, capacity)),
+        policies = listOf(CapacityAdmissionPolicy(count, capacity)),
     )
 }

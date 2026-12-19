@@ -5,12 +5,12 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.buffer.usage.CountUsage
 
-public class CountEvictionPolicy(
+public class CapacityEvictionPolicy(
     private val usage: CountUsage,
     public val threshold: Int,
 ) : EvictionPolicy {
 
-    override val name: String = "count"
+    override val name: String = "capacity"
 
     override fun isEvictionRequired(): Boolean = usage.measure() >= threshold
 

@@ -6,12 +6,12 @@ import pro.vlprojects.batcher.buffer.RecordBuffer
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import java.time.Duration
 
-public class TimeEvictionPolicy(
+public class AgeEvictionPolicy(
     private val usage: TimeUsage,
     public val threshold: Duration,
 ) : EvictionPolicy {
 
-    override val name: String = "time"
+    override val name: String = "age"
 
     override fun isEvictionRequired(): Boolean = usage.measure() >= threshold
 

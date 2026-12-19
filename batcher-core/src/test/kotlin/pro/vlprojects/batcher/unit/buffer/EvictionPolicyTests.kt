@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import pro.vlprojects.batcher.buffer.eviction.CountEvictionPolicy
-import pro.vlprojects.batcher.buffer.eviction.TimeEvictionPolicy
+import pro.vlprojects.batcher.buffer.eviction.AgeEvictionPolicy
+import pro.vlprojects.batcher.buffer.eviction.CapacityEvictionPolicy
 import pro.vlprojects.batcher.buffer.usage.CountUsage
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import pro.vlprojects.batcher.unit.TestRecord
@@ -19,24 +19,24 @@ class EvictionPolicyTests {
     private val now = Instant.parse("2026-10-21T10:00:10Z")
 
     @Test
-    fun `the count policy requires eviction once the count reaches the threshold`() {
-        assertFalse(CountEvictionPolicy(countRecords(1), threshold = 2).isEvictionRequired())
-        assertTrue(CountEvictionPolicy(countRecords(2), threshold = 2).isEvictionRequired())
-        assertTrue(CountEvictionPolicy(countRecords(3), threshold = 2).isEvictionRequired())
+    fun `the capacity policy requires eviction once the count reaches the threshold`() {
+        assertFalse(CapacityEvictionPolicy(countRecords(1), threshold = 2).isEvictionRequired())
+        assertTrue(CapacityEvictionPolicy(countRecords(2), threshold = 2).isEvictionRequired())
+        assertTrue(CapacityEvictionPolicy(countRecords(3), threshold = 2).isEvictionRequired())
     }
 
     @Test
-    fun `the time policy requires eviction once the earliest record waits the threshold`() {
-        assertFalse(TimeEvictionPolicy(waitSince(seconds = 4), threshold = Duration.ofSeconds(5)).isEvictionRequired())
-        assertTrue(TimeEvictionPolicy(waitSince(seconds = 5), threshold = Duration.ofSeconds(5)).isEvictionRequired())
+    fun `the age policy requires eviction once the earliest record waits the threshold`() {
+        assertFalse(AgeEvictionPolicy(waitSince(seconds = 4), threshold = Duration.ofSeconds(5)).isEvictionRequired())
+        assertTrue(AgeEvictionPolicy(waitSince(seconds = 5), threshold = Duration.ofSeconds(5)).isEvictionRequired())
     }
 
     @Test
-    fun `the count policy pulls full batches only and the time policy partial ones too`() {
+    fun `the capacity policy pulls full batches only and the age policy partial ones too`() {
         val buffer = DispatchingBuffer()
 
-        CountEvictionPolicy(countRecords(2), threshold = 2).evict(buffer)
-        TimeEvictionPolicy(waitSince(seconds = 5), threshold = Duration.ofSeconds(5)).evict(buffer)
+        CapacityEvictionPolicy(countRecords(2), threshold = 2).evict(buffer)
+        AgeEvictionPolicy(waitSince(seconds = 5), threshold = Duration.ofSeconds(5)).evict(buffer)
 
         assertEquals(listOf(false, true), buffer.pulls)
     }

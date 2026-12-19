@@ -4,12 +4,12 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import java.time.Duration
 
-public class TimeAdmissionPolicy(
+public class AgeAdmissionPolicy(
     private val usage: TimeUsage,
     public val threshold: Duration,
 ) : AdmissionPolicy<Record<*>> {
 
-    override val name: String = "time"
+    override val name: String = "age"
 
     override fun isExceeded(): Boolean = usage.measure() > threshold
 
