@@ -8,6 +8,8 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.recovering
+import pro.vlprojects.batcher.handle.recovery.FallbackRecoveryPolicy
+import pro.vlprojects.batcher.handle.recovery.SplittingRecoveryPolicy
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecoveringBatchHandlerTests {
@@ -92,6 +94,25 @@ class RecoveringBatchHandlerTests {
         val handler = failingDelegate.recovering(listOf(RecordingRecoveryPolicy()))
 
         assertDoesNotThrow { handler.handle(batch) }
+    }
+
+    @Test
+    fun `splitting policies in a chain narrow a batch down to the bad record`() {
+        val third = TestRecord("third")
+        val delegate = ScriptedHandler { attempt -> check(second !in attempt) { "Insert failed" } }
+        val fallback = RecordingFallback()
+        val policies = listOf(
+            SplittingRecoveryPolicy(size = 2),
+            SplittingRecoveryPolicy(size = 1),
+            FallbackRecoveryPolicy(fallback),
+        )
+
+        delegate
+            .recovering(policies)
+            .handle(Batch.of(listOf(first, second, third)))
+
+        assertEquals(listOf(listOf(third), listOf(first)), delegate.handled)
+        assertEquals(listOf(listOf(second)), fallback.handled)
     }
 
     @Test
