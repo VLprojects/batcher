@@ -151,7 +151,7 @@ public final class pro/vlprojects/batcher/buffer/usage/TimeUsage : pro/vlproject
 
 public abstract interface class pro/vlprojects/batcher/dispatch/BatchHandler {
 	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
-	public fun handle (Lpro/vlprojects/batcher/Record;)V
+	public abstract fun handle (Lpro/vlprojects/batcher/Record;)V
 	public abstract fun start ()V
 	public abstract fun stop ()V
 }

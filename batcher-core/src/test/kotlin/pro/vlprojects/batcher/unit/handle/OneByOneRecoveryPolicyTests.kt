@@ -34,7 +34,7 @@ class OneByOneRecoveryPolicyTests {
 
     @Test
     fun `a record that fails on its own is left unrecovered`() {
-        val handler = ScriptedHandler { attempt -> check(attempt.records != listOf(second)) { "Insert failed" } }
+        val handler = ScriptedHandler { attempt -> check(attempt != listOf(second)) { "Insert failed" } }
 
         val unrecovered = policy.recover(batch, failure, handler)
 
@@ -75,7 +75,7 @@ class OneByOneRecoveryPolicyTests {
     @Test
     fun `an interruption one by one leaves the rest of the records unrecovered`() {
         val handler = ScriptedHandler { attempt ->
-            if (attempt.records == listOf(second)) {
+            if (attempt == listOf(second)) {
                 throw InterruptedException()
             }
         }

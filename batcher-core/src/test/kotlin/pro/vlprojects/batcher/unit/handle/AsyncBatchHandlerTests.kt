@@ -59,7 +59,7 @@ class AsyncBatchHandlerTests {
 
     @Test
     fun `a batch no recovery policy recovers does not stop the handling`() {
-        val delegate = ScriptedHandler { attempt -> check(attempt != batch) { "Insert failed" } }
+        val delegate = ScriptedHandler { attempt -> check(attempt != batch.records) { "Insert failed" } }
         val handler = startHandler(delegate)
         val next = Batch.of(listOf(TestRecord("next")))
 

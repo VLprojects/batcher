@@ -12,9 +12,6 @@ public interface BatchHandler<in R : Record<*>> {
 
     public fun handle(batch: Batch<R>)
 
-    // Recovery handles a failed batch one record at a time; override when a single record takes another way.
-    public fun handle(record: R): Unit = record
-        .let(::listOf)
-        .let(Batch.Factory::of)
-        .let(::handle)
+    // Recovery handles a failed batch one record at a time.
+    public fun handle(record: R)
 }
