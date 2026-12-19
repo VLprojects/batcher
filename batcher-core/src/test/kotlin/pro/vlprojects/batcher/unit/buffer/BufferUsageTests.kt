@@ -3,6 +3,7 @@ package pro.vlprojects.batcher.unit.buffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import pro.vlprojects.batcher.buffer.usage.CountUsage
+import pro.vlprojects.batcher.buffer.usage.MemorySizeUsage
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
 import pro.vlprojects.batcher.unit.TestRecord
 import java.time.Duration
@@ -36,6 +37,25 @@ class BufferUsageTests {
         assertEquals(3, usage.estimate(add = listOf(second, third)))
         assertEquals(0, usage.estimate(remove = listOf(first)))
         assertEquals(1, usage.measure())
+    }
+
+    @Test
+    fun `the memory size usage sums the sizes of the records added and not removed`() {
+        val usage = createMemorySizeUsage()
+
+        usage.track(add = listOf(first, second, third))
+        usage.track(remove = listOf(second))
+
+        assertEquals(10L, usage.measure())
+    }
+
+    @Test
+    fun `the memory size usage estimates without tracking`() {
+        val usage = createMemorySizeUsage().apply { track(add = listOf(first)) }
+
+        assertEquals(16L, usage.estimate(add = listOf(second, third)))
+        assertEquals(0L, usage.estimate(remove = listOf(first)))
+        assertEquals(5L, usage.measure())
     }
 
     @Test
@@ -73,4 +93,6 @@ class BufferUsageTests {
     }
 
     private fun createTimeUsage() = TimeUsage(InstantSource.fixed(now))
+
+    private fun createMemorySizeUsage() = MemorySizeUsage<TestRecord> { record -> record.payload.length.toLong() }
 }
