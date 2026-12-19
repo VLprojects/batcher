@@ -1,12 +1,12 @@
 package pro.vlprojects.batcher.unit
 
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.dispatch.BatchListener
+import pro.vlprojects.batcher.dispatch.BatchHandler
 import java.util.concurrent.CopyOnWriteArrayList
 
-class RecordingEventsListener(
+class RecordingEventsHandler(
     private val events: MutableList<String>,
-) : BatchListener<TestRecord> {
+) : BatchHandler<TestRecord> {
 
     val handled = CopyOnWriteArrayList<Batch<TestRecord>>()
 
@@ -16,10 +16,10 @@ class RecordingEventsListener(
     }
 
     override fun start() {
-        events.add("listener start")
+        events.add("handler start")
     }
 
     override fun stop() {
-        events.add("listener stop")
+        events.add("handler stop")
     }
 }

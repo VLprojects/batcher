@@ -149,7 +149,7 @@ public final class pro/vlprojects/batcher/buffer/usage/TimeUsage : pro/vlproject
 	public fun track (Ljava/util/Collection;Ljava/util/Collection;)V
 }
 
-public abstract interface class pro/vlprojects/batcher/dispatch/BatchListener {
+public abstract interface class pro/vlprojects/batcher/dispatch/BatchHandler {
 	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
 	public fun start ()V
 	public fun stop ()V
@@ -170,5 +170,69 @@ public final class pro/vlprojects/batcher/dispatch/Dispatcher {
 
 public abstract interface class pro/vlprojects/batcher/fallback/RecordFallback {
 	public abstract fun handle (Ljava/util/Collection;)V
+}
+
+public final class pro/vlprojects/batcher/handle/AsyncBatchHandler : pro/vlprojects/batcher/dispatch/BatchHandler {
+	public fun <init> (Lpro/vlprojects/batcher/dispatch/BatchHandler;ILjava/util/concurrent/ThreadFactory;Lpro/vlprojects/batcher/handle/overflow/OverflowPolicy;)V
+	public synthetic fun <init> (Lpro/vlprojects/batcher/dispatch/BatchHandler;ILjava/util/concurrent/ThreadFactory;Lpro/vlprojects/batcher/handle/overflow/OverflowPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun handle (Lpro/vlprojects/batcher/Batch;)V
+	public fun start ()V
+	public fun stop ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/handle/RecoveringBatchHandler : pro/vlprojects/batcher/dispatch/BatchHandler {
+	public fun <init> (Lpro/vlprojects/batcher/dispatch/BatchHandler;Lpro/vlprojects/batcher/handle/recovery/RecoveryPolicy;)V
+	public fun handle (Lpro/vlprojects/batcher/Batch;)V
+	public fun start ()V
+	public fun stop ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/handle/overflow/CallerRunsOverflowPolicy : pro/vlprojects/batcher/handle/overflow/OverflowPolicy {
+	public fun <init> ()V
+	public fun handle (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/dispatch/BatchHandler;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/handle/overflow/OverflowPolicy {
+	public abstract fun handle (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/dispatch/BatchHandler;)V
+}
+
+public final class pro/vlprojects/batcher/handle/overflow/RecoveryOverflowPolicy : pro/vlprojects/batcher/handle/overflow/OverflowPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/handle/recovery/RecoveryPolicy;)V
+	public fun handle (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/dispatch/BatchHandler;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/handle/overflow/RejectOverflowPolicy : pro/vlprojects/batcher/handle/overflow/OverflowPolicy {
+	public fun <init> ()V
+	public fun handle (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Ljava/lang/Void;
+	public synthetic fun handle (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/dispatch/BatchHandler;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/handle/recovery/DiscardRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
+	public static final field INSTANCE Lpro/vlprojects/batcher/handle/recovery/DiscardRecoveryPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class pro/vlprojects/batcher/handle/recovery/FallbackRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/fallback/RecordFallback;)V
+	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
+	public abstract fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;)V
+}
+
+public final class pro/vlprojects/batcher/handle/recovery/ScanningRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
+	public fun <init> (Lpro/vlprojects/batcher/dispatch/BatchHandler;Lpro/vlprojects/batcher/handle/recovery/RecoveryPolicy;)V
+	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;)V
+	public fun toString ()Ljava/lang/String;
 }
 

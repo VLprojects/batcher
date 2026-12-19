@@ -1,0 +1,151 @@
+package pro.vlprojects.batcher.unit.handle
+
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.handle.AsyncBatchHandler
+import pro.vlprojects.batcher.handle.overflow.CallerRunsOverflowPolicy
+import pro.vlprojects.batcher.handle.overflow.OverflowPolicy
+import pro.vlprojects.batcher.handle.overflow.RecoveryOverflowPolicy
+import pro.vlprojects.batcher.handle.overflow.RejectOverflowPolicy
+import pro.vlprojects.batcher.unit.TestRecord
+import pro.vlprojects.batcher.unit.awaitUntil
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.RejectedExecutionException
+
+class AsyncBatchHandlerTests {
+
+    private val batch = Batch.of(listOf(TestRecord("first"), TestRecord("second")))
+
+    private val release = CountDownLatch(1)
+
+    private val handlers = mutableListOf<AsyncBatchHandler<TestRecord>>()
+
+    @AfterEach
+    fun stopHandlers() {
+        release.countDown()
+        handlers.forEach { handler -> handler.runCatching(AsyncBatchHandler<TestRecord>::stop) }
+    }
+
+    @Test
+    fun `a batch is handled on the thread of the handler`() {
+        val delegate = ScriptedHandler()
+        val handler = startHandler(delegate)
+
+        handler.handle(batch)
+
+        awaitUntil { delegate.handled.isNotEmpty() }
+        assertEquals(listOf("test-handle"), delegate.threads)
+    }
+
+    @Test
+    fun `stopping handles the queued batches before it stops the delegate`() {
+        val delegate = ScriptedHandler { Thread.sleep(20) }
+        val handler = startHandler(delegate, queueCapacity = 3)
+        val batches = List(3) { index -> Batch.of(listOf(TestRecord("record $index"))) }
+
+        batches.forEach(handler::handle)
+        handler.stop()
+
+        assertEquals(batches.map(Batch<TestRecord>::records), delegate.handled)
+        assertEquals(listOf("start", "stop"), delegate.events)
+    }
+
+    @Test
+    fun `a failure of the delegate does not stop the handling`() {
+        val delegate = ScriptedHandler { attempt -> check(attempt != batch) { "Insert failed" } }
+        val handler = startHandler(delegate)
+        val next = Batch.of(listOf(TestRecord("next")))
+
+        handler.handle(batch)
+        handler.handle(next)
+
+        awaitUntil { delegate.handled.isNotEmpty() }
+        assertEquals(listOf(next.records), delegate.handled)
+    }
+
+    @Test
+    fun `a full queue runs the batch on the caller thread by default`() {
+        val delegate = ScriptedHandler { awaitReleaseOnHandlerThread() }
+        val handler = fillQueue(delegate, CallerRunsOverflowPolicy())
+
+        handler.handle(batch)
+
+        assertEquals(Thread.currentThread().name, delegate.threads.last())
+    }
+
+    @Test
+    fun `a full queue rejects the batch under the reject policy`() {
+        val handler = fillQueue(ScriptedHandler { release.await() }, RejectOverflowPolicy())
+
+        assertThrows<RejectedExecutionException> { handler.handle(batch) }
+    }
+
+    @Test
+    fun `a full queue hands the batch to the recovery policy under the recovery policy`() {
+        val policy = RecordingRecoveryPolicy()
+        val handler = fillQueue(ScriptedHandler { release.await() }, RecoveryOverflowPolicy(policy))
+
+        handler.handle(batch)
+
+        assertEquals(listOf(batch.records), policy.recovered)
+    }
+
+    @Test
+    fun `nothing is handled before the handler is started`() {
+        val handler = createHandler(ScriptedHandler())
+
+        assertThrows<IllegalStateException> { handler.handle(batch) }
+    }
+
+    @Test
+    fun `nothing is handled once the handler is stopped`() {
+        val handler = startHandler(ScriptedHandler())
+        handler.stop()
+
+        assertThrows<IllegalStateException> { handler.handle(batch) }
+    }
+
+    @Test
+    fun `a stopped handler cannot be started again`() {
+        val handler = startHandler(ScriptedHandler())
+        handler.stop()
+
+        assertThrows<IllegalStateException> { handler.start() }
+    }
+
+    @Test
+    fun `the queue capacity must be positive`() {
+        assertThrows<IllegalArgumentException> { createHandler(ScriptedHandler(), queueCapacity = 0) }
+    }
+
+    private fun awaitReleaseOnHandlerThread() {
+        if (Thread.currentThread().name == "test-handle") {
+            release.await()
+        }
+    }
+
+    private fun fillQueue(
+        delegate: ScriptedHandler,
+        overflowPolicy: OverflowPolicy<TestRecord>,
+    ) = startHandler(delegate, queueCapacity = 1, overflowPolicy = overflowPolicy).apply {
+        handle(batch)
+        awaitUntil { delegate.attempted.isNotEmpty() }
+        handle(batch)
+    }
+
+    private fun startHandler(
+        delegate: ScriptedHandler,
+        queueCapacity: Int = 10,
+        overflowPolicy: OverflowPolicy<TestRecord> = CallerRunsOverflowPolicy(),
+    ) = createHandler(delegate, queueCapacity, overflowPolicy).apply { start() }
+
+    private fun createHandler(
+        delegate: ScriptedHandler,
+        queueCapacity: Int = 10,
+        overflowPolicy: OverflowPolicy<TestRecord> = CallerRunsOverflowPolicy(),
+    ) = AsyncBatchHandler(delegate, queueCapacity, testThreadFactory(), overflowPolicy)
+        .also(handlers::add)
+}

@@ -12,7 +12,7 @@ import kotlin.concurrent.withLock
 public class Dispatcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val policies: List<EvictionPolicy>,
-    private val listeners: List<BatchListener<R>>,
+    private val handlers: List<BatchHandler<R>>,
     // Null when the caller schedules the dispatch itself.
     private val scheduler: DispatchScheduler?,
 ) {
@@ -53,20 +53,20 @@ public class Dispatcher<R : Record<*>>(
     }
 
     private fun broadcast(batch: Batch<R>) {
-        val handled = listeners.all { listener -> deliver(listener, batch) }
+        val handled = handlers.all { handler -> deliver(handler, batch) }
 
         if (handled) {
             buffer.acknowledge(batch)
         }
     }
 
-    private fun deliver(listener: BatchListener<R>, batch: Batch<R>) = listener
+    private fun deliver(handler: BatchHandler<R>, batch: Batch<R>) = handler
         .runCatching { handle(batch) }
-        .onFailure { failure -> logFailure(listener, batch, failure) }
+        .onFailure { failure -> logFailure(handler, batch, failure) }
         .isSuccess
 
-    private fun logFailure(listener: BatchListener<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logFailure(handler: BatchHandler<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
-        .log { "Batch dispatch failed, [listener: $listener, batch: $batch]" }
+        .log { "Batch dispatch failed, [handler: $handler, batch: $batch]" }
 }

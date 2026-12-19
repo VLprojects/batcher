@@ -2,29 +2,29 @@ package pro.vlprojects.batcher
 
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.buffer.RecordBuffer
-import pro.vlprojects.batcher.dispatch.BatchListener
+import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.dispatch.Dispatcher
 
-// The acceptor and the dispatcher share this buffer, and the dispatcher hands batches to these listeners.
+// The acceptor and the dispatcher share this buffer, and the dispatcher hands batches to these handlers.
 public class Batcher<R : Record<*>>(
     private val buffer: RecordBuffer<R>,
     private val acceptor: Acceptor<R>,
     private val dispatcher: Dispatcher<R>,
-    private val listeners: List<BatchListener<R>>,
+    private val handlers: List<BatchHandler<R>>,
 ) {
 
     public fun start() {
         buffer.start()
-        listeners.forEach(BatchListener<R>::start)
+        handlers.forEach(BatchHandler<R>::start)
         dispatcher.start()
         acceptor.start()
     }
 
-    // Listeners stop after the dispatcher has handed them what was left in the buffer.
+    // Handlers stop after the dispatcher has handed them what was left in the buffer.
     public fun stop() {
         acceptor.stop()
         dispatcher.stop()
-        listeners.forEach(BatchListener<R>::stop)
+        handlers.forEach(BatchHandler<R>::stop)
         buffer.stop()
     }
 
