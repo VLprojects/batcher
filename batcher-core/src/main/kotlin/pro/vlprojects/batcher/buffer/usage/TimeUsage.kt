@@ -20,9 +20,11 @@ public class TimeUsage(
         .let(::measureElapsed)
 
     override fun estimate(add: Collection<Record<*>>, remove: Collection<Record<*>>): Duration {
+
         val earliestRetained = remove
             .map(Record<*>::acceptedAt)
             .let(acceptanceTimes::firstOrNullAfterRemoving)
+
         val earliestAdded = add.minOfOrNull(Record<*>::acceptedAt)
 
         return listOfNotNull(earliestRetained, earliestAdded)
