@@ -32,8 +32,6 @@ public class RecoveringBatchHandler<R : Record<*>>(
         }
     }
 
-    override fun handle(record: R): Unit = delegate.handle(record)
-
     private fun applyPolicy(policy: RecoveryPolicy<R>, records: List<R>, failure: Throwable): List<R> {
         if (records.isEmpty()) {
             return records

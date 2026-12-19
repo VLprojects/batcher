@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.recovery.OneByOneRecoveryPolicy
 import pro.vlprojects.batcher.unit.TestRecord
 
@@ -43,23 +42,12 @@ class OneByOneRecoveryPolicyTests {
     }
 
     @Test
-    fun `a record goes to the handler as a record`() {
-        val handled = mutableListOf<TestRecord>()
-        val handler = object : BatchHandler<TestRecord> {
-            override fun start() {}
-
-            override fun stop() {}
-
-            override fun handle(batch: Batch<TestRecord>) {}
-
-            override fun handle(record: TestRecord) {
-                handled.add(record)
-            }
-        }
+    fun `each record goes to the handler as a batch of its own with the id of the failed batch`() {
+        val handler = ScriptedHandler()
 
         policy.recover(batch, failure, handler)
 
-        assertEquals(batch.records, handled)
+        assertEquals(List(3) { batch.id }, handler.ids)
     }
 
     @Test

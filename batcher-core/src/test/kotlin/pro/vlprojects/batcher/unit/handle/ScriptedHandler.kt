@@ -3,6 +3,7 @@ package pro.vlprojects.batcher.unit.handle
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.unit.TestRecord
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 class ScriptedHandler(
@@ -12,6 +13,8 @@ class ScriptedHandler(
     val attempted = CopyOnWriteArrayList<List<TestRecord>>()
 
     val handled = CopyOnWriteArrayList<List<TestRecord>>()
+
+    val ids = CopyOnWriteArrayList<UUID>()
 
     val threads = CopyOnWriteArrayList<String>()
 
@@ -25,14 +28,11 @@ class ScriptedHandler(
         events.add("stop")
     }
 
-    override fun handle(batch: Batch<TestRecord>) = handleRecords(batch.records)
-
-    override fun handle(record: TestRecord) = handleRecords(listOf(record))
-
-    private fun handleRecords(records: List<TestRecord>) {
-        attempted.add(records)
+    override fun handle(batch: Batch<TestRecord>) {
+        attempted.add(batch.records)
+        ids.add(batch.id)
         threads.add(Thread.currentThread().name)
-        handling(records)
-        handled.add(records)
+        handling(batch.records)
+        handled.add(batch.records)
     }
 }

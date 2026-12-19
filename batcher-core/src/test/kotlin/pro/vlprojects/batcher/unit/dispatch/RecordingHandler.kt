@@ -19,6 +19,4 @@ class RecordingHandler(
         handled.add(batch)
         failure?.let { cause -> throw cause }
     }
-
-    override fun handle(record: TestRecord) {}
 }

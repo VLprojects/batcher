@@ -8,7 +8,4 @@ import pro.vlprojects.batcher.Record
 public interface BatchHandler<in R : Record<*>> : Lifecycle {
 
     public fun handle(batch: Batch<R>)
-
-    // Recovery handles a failed batch one record at a time.
-    public fun handle(record: R)
 }

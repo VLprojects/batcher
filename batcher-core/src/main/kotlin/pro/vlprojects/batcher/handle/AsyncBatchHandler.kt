@@ -58,8 +58,6 @@ public class AsyncBatchHandler<R : Record<*>>(
         }
     }
 
-    override fun handle(record: R): Unit = delegate.handle(record)
-
     private fun checkHandlerIsProcessing() = check(status.isProcessing()) {
         "Async batch handler is not processing, [status: $status]"
     }

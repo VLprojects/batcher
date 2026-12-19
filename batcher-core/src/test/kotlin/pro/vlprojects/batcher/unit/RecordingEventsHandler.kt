@@ -15,8 +15,6 @@ class RecordingEventsHandler(
         handled.add(batch)
     }
 
-    override fun handle(record: TestRecord) {}
-
     override fun start() {
         events.add("handler start")
     }

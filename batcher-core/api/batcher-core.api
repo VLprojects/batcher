@@ -163,7 +163,6 @@ public final class pro/vlprojects/batcher/buffer/usage/TimeUsage : pro/vlproject
 
 public abstract interface class pro/vlprojects/batcher/dispatch/BatchHandler : pro/vlprojects/batcher/Lifecycle {
 	public abstract fun handle (Lpro/vlprojects/batcher/Batch;)V
-	public abstract fun handle (Lpro/vlprojects/batcher/Record;)V
 }
 
 public final class pro/vlprojects/batcher/dispatch/DispatchScheduler {
@@ -186,7 +185,6 @@ public abstract interface class pro/vlprojects/batcher/fallback/RecordFallback {
 public final class pro/vlprojects/batcher/handle/AsyncBatchHandler : pro/vlprojects/batcher/dispatch/BatchHandler {
 	public fun <init> (Lpro/vlprojects/batcher/handle/RecoveringBatchHandler;ILjava/util/concurrent/ThreadFactory;Ljava/util/List;)V
 	public fun handle (Lpro/vlprojects/batcher/Batch;)V
-	public fun handle (Lpro/vlprojects/batcher/Record;)V
 	public fun start ()V
 	public fun stop ()V
 }
@@ -199,7 +197,6 @@ public final class pro/vlprojects/batcher/handle/BatchHandlerExtensionsKt {
 public final class pro/vlprojects/batcher/handle/RecoveringBatchHandler : pro/vlprojects/batcher/dispatch/BatchHandler {
 	public fun <init> (Lpro/vlprojects/batcher/dispatch/BatchHandler;Ljava/util/List;)V
 	public fun handle (Lpro/vlprojects/batcher/Batch;)V
-	public fun handle (Lpro/vlprojects/batcher/Record;)V
 	public fun start ()V
 	public fun stop ()V
 }
