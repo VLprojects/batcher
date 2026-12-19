@@ -1,7 +1,7 @@
-package pro.vlprojects.batcher.unit.persist
+package pro.vlprojects.batcher.unit.handle
 
 fun testThreadFactory() = Thread
     .ofPlatform()
     .daemon()
-    .name("test-persist")
+    .name("test-handle")
     .factory()

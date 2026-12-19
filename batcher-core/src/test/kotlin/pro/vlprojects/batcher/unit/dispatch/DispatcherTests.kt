@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
-import pro.vlprojects.batcher.dispatch.BatchListener
+import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.dispatch.DispatchScheduler
 import pro.vlprojects.batcher.dispatch.Dispatcher
 import pro.vlprojects.batcher.unit.TestRecord
@@ -19,16 +19,16 @@ class DispatcherTests {
 
     private val buffer = DispatchingBuffer(batch)
 
-    private val listener = RecordingListener()
+    private val handler = RecordingHandler()
 
     @Test
-    fun `a required policy dispatches the batches to every listener and acknowledges them`() {
-        val second = RecordingListener()
-        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(listener, second))
+    fun `a required policy dispatches the batches to every handler and acknowledges them`() {
+        val second = RecordingHandler()
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(handler, second))
 
         dispatcher.dispatch()
 
-        assertEquals(listOf(batch), listener.handled)
+        assertEquals(listOf(batch), handler.handled)
         assertEquals(listOf(batch), second.handled)
         assertEquals(emptyList<Any>(), buffer.unacknowledged)
     }
@@ -36,11 +36,11 @@ class DispatcherTests {
     @Test
     fun `one required policy is enough to dispatch`() {
         val policies = listOf(FixedEvictionPolicy(required = false), FixedEvictionPolicy(required = true))
-        val dispatcher = createDispatcher(policies, listOf(listener))
+        val dispatcher = createDispatcher(policies, listOf(handler))
 
         dispatcher.dispatch()
 
-        assertEquals(listOf(batch), listener.handled)
+        assertEquals(listOf(batch), handler.handled)
     }
 
     @Test
@@ -50,7 +50,7 @@ class DispatcherTests {
             FixedEvictionPolicy(required = false, partial = false),
             FixedEvictionPolicy(required = true, partial = true),
         )
-        val dispatcher = createDispatcher(policies, listOf(listener))
+        val dispatcher = createDispatcher(policies, listOf(handler))
 
         dispatcher.dispatch()
 
@@ -63,51 +63,51 @@ class DispatcherTests {
             FixedEvictionPolicy(required = true, partial = false),
             FixedEvictionPolicy(required = { buffer.unacknowledged.isNotEmpty() }, partial = true),
         )
-        val dispatcher = createDispatcher(policies, listOf(listener))
+        val dispatcher = createDispatcher(policies, listOf(handler))
 
         dispatcher.dispatch()
 
         assertEquals(listOf(false), buffer.pulls)
-        assertEquals(listOf(batch), listener.handled)
+        assertEquals(listOf(batch), handler.handled)
     }
 
     @Test
     fun `nothing is pulled while no policy requires eviction`() {
-        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = false)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = false)), listOf(handler))
 
         dispatcher.dispatch()
 
         assertEquals(emptyList<Boolean>(), buffer.pulls)
-        assertEquals(emptyList<Any>(), listener.handled)
+        assertEquals(emptyList<Any>(), handler.handled)
     }
 
     @Test
-    fun `a batch a listener fails on is not acknowledged and is dispatched to all again`() {
-        val failing = RecordingListener(failure = IllegalStateException("queue is full"))
-        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(listener, failing))
+    fun `a batch a handler fails on is not acknowledged and is dispatched to all again`() {
+        val failing = RecordingHandler(failure = IllegalStateException("queue is full"))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(handler, failing))
 
         dispatcher.dispatch()
         dispatcher.dispatch()
 
         assertEquals(listOf(batch), buffer.unacknowledged)
-        assertEquals(listOf(batch, batch), listener.handled)
+        assertEquals(listOf(batch, batch), handler.handled)
         assertEquals(listOf(batch, batch), failing.handled)
     }
 
     @Test
     fun `stopping dispatches what is left without asking the policies`() {
-        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = false)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = false)), listOf(handler))
 
         dispatcher.stop()
 
         assertEquals(1, buffer.flushes)
-        assertEquals(listOf(batch), listener.handled)
+        assertEquals(listOf(batch), handler.handled)
         assertEquals(emptyList<Any>(), buffer.unacknowledged)
     }
 
     @Test
     fun `a stopped dispatcher cannot be started again`() {
-        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(handler))
         dispatcher.stop()
 
         assertThrows<IllegalStateException> { dispatcher.start() }
@@ -116,7 +116,7 @@ class DispatcherTests {
     @Test
     fun `nothing is dispatched before the dispatcher is started`() {
         val dispatcher =
-            Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(listener), scheduler = null)
+            Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(handler), scheduler = null)
 
         dispatcher.dispatch()
 
@@ -125,31 +125,31 @@ class DispatcherTests {
 
     @Test
     fun `nothing is dispatched once the dispatcher is stopped`() {
-        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(listener))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(handler))
         dispatcher.stop()
-        listener.handled.clear()
+        handler.handled.clear()
 
         dispatcher.dispatch()
 
         assertEquals(emptyList<Boolean>(), buffer.pulls)
-        assertEquals(emptyList<Any>(), listener.handled)
+        assertEquals(emptyList<Any>(), handler.handled)
     }
 
     @Test
     fun `a dispatcher with a scheduler dispatches on its own and stops the schedule before the flush`() {
         val scheduler = DispatchScheduler(Duration.ofMillis(5), testThreadFactory())
-        val dispatcher = Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(listener), scheduler)
+        val dispatcher = Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(handler), scheduler)
 
         dispatcher.start()
 
-        awaitUntil { listener.handled.isNotEmpty() }
+        awaitUntil { handler.handled.isNotEmpty() }
         dispatcher.stop()
-        assertEquals(listOf(batch), listener.handled)
+        assertEquals(listOf(batch), handler.handled)
         assertEquals(1, buffer.flushes)
     }
 
     private fun createDispatcher(
         policies: List<EvictionPolicy>,
-        listeners: List<BatchListener<TestRecord>>,
-    ) = Dispatcher(buffer, policies, listeners, scheduler = null).apply { start() }
+        handlers: List<BatchHandler<TestRecord>>,
+    ) = Dispatcher(buffer, policies, handlers, scheduler = null).apply { start() }
 }
