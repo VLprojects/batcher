@@ -14,7 +14,7 @@ class FixedBufferUsage<V>(
         removing: Collection<Record<*>>,
     ) = value
 
-    override fun refresh(
+    override fun track(
         adding: Collection<Record<*>>,
         removing: Collection<Record<*>>,
     ) {}

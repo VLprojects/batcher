@@ -14,7 +14,7 @@ public class RecordCountUsage : BufferUsage<Record<*>, Int> {
         removing: Collection<Record<*>>,
     ): Int = count.get() + adding.size - removing.size
 
-    override fun refresh(
+    override fun track(
         adding: Collection<Record<*>>,
         removing: Collection<Record<*>>,
     ) {

@@ -33,7 +33,7 @@ public class RecordWaitUsage(
             .let(::measureWait)
     }
 
-    override fun refresh(
+    override fun track(
         adding: Collection<Record<*>>,
         removing: Collection<Record<*>>,
     ) {
