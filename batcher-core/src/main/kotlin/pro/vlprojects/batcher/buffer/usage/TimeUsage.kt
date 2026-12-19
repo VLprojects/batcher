@@ -35,7 +35,9 @@ public class TimeUsage(
     override fun track(add: Collection<Record<*>>, remove: Collection<Record<*>>) {
         add.forEach { record -> acceptanceTimes.add(record.acceptedAt) }
         remove.forEach { record -> acceptanceTimes.remove(record.acceptedAt) }
-        earliestAcceptanceTime.set(acceptanceTimes.firstOrNull())
+        acceptanceTimes
+            .firstOrNull()
+            .also(earliestAcceptanceTime::set)
     }
 
     private fun measureElapsed(since: Instant?) = when (since) {
