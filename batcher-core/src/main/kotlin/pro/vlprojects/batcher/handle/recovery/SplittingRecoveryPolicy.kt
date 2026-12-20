@@ -28,7 +28,10 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         logRetry(batch, failure)
 
-        val unhandled = retryInSmallerParts(batch, splits, handler)
+        // The batch has already failed: the retries start with its parts.
+        val unhandled = batch
+            .chunked(splits.first())
+            .flatMap { part -> retry(part, splits.drop(1), handler) }
 
         return when {
             unhandled.isEmpty() -> null
@@ -36,15 +39,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         }
     }
 
-    // Retries the parts one by one: a failed part goes down to the smallest split before the next one is tried.
-    private fun retryInSmallerParts(batch: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
-        val size = splits.firstOrNull() ?: return batch.records
-
-        return batch
-            .chunked(size)
-            .flatMap { part -> retry(part, splits.drop(1), handler) }
-    }
-
+    // Depth first: a failed part goes down to the smallest split before the next part is tried.
     // Returns the records left unhandled; once the thread is interrupted, nothing is tried.
     private fun retry(part: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         if (Thread.currentThread().isInterrupted) {
@@ -57,8 +52,19 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
             .isSuccess
 
         return when {
-            handled -> emptyList()
-            else -> retryInSmallerParts(part, splits, handler)
+            handled -> {
+                emptyList()
+            }
+
+            splits.isEmpty() -> {
+                part.records
+            }
+
+            else -> {
+                part
+                    .chunked(splits.first())
+                    .flatMap { smallerPart -> retry(smallerPart, splits.drop(1), handler) }
+            }
         }
     }
 
