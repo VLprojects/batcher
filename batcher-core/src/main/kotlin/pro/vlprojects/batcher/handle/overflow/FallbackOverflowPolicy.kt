@@ -4,10 +4,10 @@ import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
-import pro.vlprojects.batcher.fallback.RecordFallback
+import pro.vlprojects.batcher.fallback.Fallback
 
 public class FallbackOverflowPolicy<R : Record<*>>(
-    private val fallback: RecordFallback<R>,
+    private val fallback: Fallback<R>,
 ) : OverflowPolicy<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)

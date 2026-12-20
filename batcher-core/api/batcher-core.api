@@ -66,7 +66,7 @@ public final class pro/vlprojects/batcher/accept/backpressure/DiscardBackPressur
 }
 
 public final class pro/vlprojects/batcher/accept/backpressure/FallbackBackPressure : pro/vlprojects/batcher/accept/backpressure/AcceptBackPressure {
-	public fun <init> (Lpro/vlprojects/batcher/fallback/RecordFallback;)V
+	public fun <init> (Lpro/vlprojects/batcher/fallback/Fallback;)V
 	public fun handle (Ljava/util/Collection;)V
 	public fun toString ()Ljava/lang/String;
 }
@@ -178,7 +178,7 @@ public final class pro/vlprojects/batcher/dispatch/Dispatcher : pro/vlprojects/b
 	public fun stop ()V
 }
 
-public abstract interface class pro/vlprojects/batcher/fallback/RecordFallback {
+public abstract interface class pro/vlprojects/batcher/fallback/Fallback {
 	public abstract fun handle (Ljava/util/Collection;)V
 }
 
@@ -207,7 +207,7 @@ public final class pro/vlprojects/batcher/handle/overflow/DiscardOverflowPolicy 
 }
 
 public final class pro/vlprojects/batcher/handle/overflow/FallbackOverflowPolicy : pro/vlprojects/batcher/handle/overflow/OverflowPolicy {
-	public fun <init> (Lpro/vlprojects/batcher/fallback/RecordFallback;)V
+	public fun <init> (Lpro/vlprojects/batcher/fallback/Fallback;)V
 	public fun divert (Lpro/vlprojects/batcher/Batch;Lpro/vlprojects/batcher/dispatch/BatchHandler;)V
 }
 
@@ -222,20 +222,24 @@ public final class pro/vlprojects/batcher/handle/overflow/SynchronousOverflowPol
 
 public final class pro/vlprojects/batcher/handle/recovery/DiscardRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
 	public fun <init> (Lorg/slf4j/event/Level;)V
-	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Ljava/util/List;
+	public fun getLevel ()Lorg/slf4j/event/Level;
+	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Lpro/vlprojects/batcher/Batch;
 }
 
 public final class pro/vlprojects/batcher/handle/recovery/FallbackRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
-	public fun <init> (Lpro/vlprojects/batcher/fallback/RecordFallback;)V
-	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Ljava/util/List;
+	public fun <init> (Lpro/vlprojects/batcher/fallback/Fallback;Lorg/slf4j/event/Level;)V
+	public fun getLevel ()Lorg/slf4j/event/Level;
+	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Lpro/vlprojects/batcher/Batch;
 }
 
 public abstract interface class pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
-	public abstract fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Ljava/util/List;
+	public abstract fun getLevel ()Lorg/slf4j/event/Level;
+	public abstract fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Lpro/vlprojects/batcher/Batch;
 }
 
 public final class pro/vlprojects/batcher/handle/recovery/SplittingRecoveryPolicy : pro/vlprojects/batcher/handle/recovery/RecoveryPolicy {
-	public fun <init> (Ljava/util/List;)V
-	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Ljava/util/List;
+	public fun <init> (Ljava/util/List;Lorg/slf4j/event/Level;)V
+	public fun getLevel ()Lorg/slf4j/event/Level;
+	public fun recover (Lpro/vlprojects/batcher/Batch;Ljava/lang/Throwable;Lpro/vlprojects/batcher/dispatch/BatchHandler;)Lpro/vlprojects/batcher/Batch;
 }
 

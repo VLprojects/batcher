@@ -7,17 +7,17 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 
 public class DiscardRecoveryPolicy<R : Record<*>>(
-    private val level: Level,
+    override val level: Level,
 ) : RecoveryPolicy<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> {
+    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
         logger
             .atLevel(level)
             .setCause(failure)
             .log { "Batch is discarded, [batch: $batch]" }
 
-        return emptyList()
+        return null
     }
 }

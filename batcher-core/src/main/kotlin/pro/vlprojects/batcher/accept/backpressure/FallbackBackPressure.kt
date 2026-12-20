@@ -1,10 +1,10 @@
 package pro.vlprojects.batcher.accept.backpressure
 
 import pro.vlprojects.batcher.Record
-import pro.vlprojects.batcher.fallback.RecordFallback
+import pro.vlprojects.batcher.fallback.Fallback
 
 public class FallbackBackPressure<in R : Record<*>>(
-    private val fallback: RecordFallback<R>,
+    private val fallback: Fallback<R>,
 ) : AcceptBackPressure<R> {
 
     override fun handle(records: Collection<R>): Unit = fallback.handle(records)

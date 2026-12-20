@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import pro.vlprojects.batcher.accept.backpressure.DiscardBackPressure
 import pro.vlprojects.batcher.accept.backpressure.FallbackBackPressure
-import pro.vlprojects.batcher.fallback.RecordFallback
+import pro.vlprojects.batcher.fallback.Fallback
 import pro.vlprojects.batcher.unit.TestRecord
 
 class BackPressureTests {
@@ -13,7 +13,7 @@ class BackPressureTests {
     @Test
     fun `the fallback back pressure hands the records to the fallback`() {
         val handled = mutableListOf<Collection<TestRecord>>()
-        val fallback = object : RecordFallback<TestRecord> {
+        val fallback = object : Fallback<TestRecord> {
             override fun handle(records: Collection<TestRecord>) {
                 handled.add(records)
             }

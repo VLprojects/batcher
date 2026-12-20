@@ -25,26 +25,30 @@ public class RecoveringBatchHandler<R : Record<*>>(
             .exceptionOrNull()
             ?: return
 
-        val unrecovered = policies.fold(batch.records) { records, policy -> applyPolicy(policy, records, failure) }
+        val unrecovered = applyPolicies(batch, failure, policies)
 
-        if (unrecovered.isNotEmpty()) {
+        if (unrecovered != null) {
             throw failure
         }
     }
 
-    private fun applyPolicy(policy: RecoveryPolicy<R>, records: List<R>, failure: Throwable): List<R> {
-        if (records.isEmpty()) {
-            return records
-        }
+    // Each policy gets what the one before it left: null once nothing is left.
+    private tailrec fun applyPolicies(
+        batch: Batch<R>,
+        failure: Throwable,
+        policies: List<RecoveryPolicy<R>>,
+    ): Batch<R>? {
+        val policy = policies.firstOrNull() ?: return batch
+        val unrecovered = applyPolicy(policy, batch, failure) ?: return null
 
-        val batch = Batch.of(records)
-
-        return policy
-            .runCatching { recover(batch, failure, delegate) }
-            .onFailure(Throwable::restoreInterruption)
-            .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }
-            .getOrDefault(records)
+        return applyPolicies(unrecovered, failure, policies.drop(1))
     }
+
+    private fun applyPolicy(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = policy
+        .runCatching { recover(batch, failure, delegate) }
+        .onFailure(Throwable::restoreInterruption)
+        .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }
+        .getOrDefault(batch)
 
     private fun logPolicyFailure(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()

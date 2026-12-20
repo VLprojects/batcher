@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.recovering
 import pro.vlprojects.batcher.handle.recovery.FallbackRecoveryPolicy
@@ -53,7 +54,7 @@ class RecoveringBatchHandlerTests {
 
     @Test
     fun `the records a policy leaves go to the next one`() {
-        val policy = RecordingRecoveryPolicy { listOf(second) }
+        val policy = RecordingRecoveryPolicy { failed -> Batch.of(listOf(second), id = failed.id) }
         val next = RecordingRecoveryPolicy()
 
         failingDelegate
@@ -77,7 +78,13 @@ class RecoveringBatchHandlerTests {
 
     @Test
     fun `records no policy recovers fail the batch with its failure`() {
-        val handler = failingDelegate.recovering(listOf(RecordingRecoveryPolicy { listOf(second) }))
+        val handler = failingDelegate.recovering(
+            listOf(
+                RecordingRecoveryPolicy { failed ->
+                    Batch.of(listOf(second), id = failed.id)
+                },
+            ),
+        )
 
         val thrown = assertThrows<IllegalStateException> { handler.handle(batch) }
 
@@ -102,8 +109,8 @@ class RecoveringBatchHandlerTests {
         val delegate = ScriptedHandler { attempt -> check(second !in attempt) { "Insert failed" } }
         val fallback = RecordingFallback()
         val policies = listOf(
-            SplittingRecoveryPolicy(sizes = listOf(2, 1)),
-            FallbackRecoveryPolicy(fallback),
+            SplittingRecoveryPolicy(partSizes = listOf(2, 1), level = Level.WARN),
+            FallbackRecoveryPolicy(fallback, Level.WARN),
         )
 
         delegate

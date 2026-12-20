@@ -1,25 +1,27 @@
 package pro.vlprojects.batcher.handle.recovery
 
 import org.slf4j.LoggerFactory
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
-import pro.vlprojects.batcher.fallback.RecordFallback
+import pro.vlprojects.batcher.fallback.Fallback
 
 public class FallbackRecoveryPolicy<R : Record<*>>(
-    private val fallback: RecordFallback<R>,
+    private val fallback: Fallback<R>,
+    override val level: Level,
 ) : RecoveryPolicy<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> {
+    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
         fallback.handle(batch.records)
 
         logger
-            .atWarn()
+            .atLevel(level)
             .setCause(failure)
             .log { "Batch is handed to the fallback, [batch: $batch]" }
 
-        return emptyList()
+        return null
     }
 }
