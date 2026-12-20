@@ -53,10 +53,9 @@ public class AsyncBatchHandler<R : Record<*>>(
     override fun handle(batch: Batch<R>): Unit = lock.withLock {
         checkHandlerIsProcessing()
 
-        if (isQueueFull()) {
-            deflectOverflow(batch)
-        } else {
-            executor.execute { handleInBackground(batch) }
+        when {
+            isQueueFull() -> deflectOverflow(batch)
+            else -> executor.execute { handleInBackground(batch) }
         }
     }
 
