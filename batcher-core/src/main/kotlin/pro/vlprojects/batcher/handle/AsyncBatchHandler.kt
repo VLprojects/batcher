@@ -50,20 +50,18 @@ public class AsyncBatchHandler<R : Record<*>>(
         delegate.stop()
     }
 
-    override fun handle(batch: Batch<R>) {
-        lock.withLock {
-            checkHandlerIsProcessing()
+    override fun handle(batch: Batch<R>): Unit = lock.withLock {
+        checkHandlerIsProcessing()
 
-            // Only the dispatcher adds under this lock and the thread only takes, so the space cannot run out after the check.
-            if (queue.remainingCapacity() == 0) {
-                deflectOverflow(batch)
-
-                return
-            }
-
+        if (isQueueFull()) {
+            deflectOverflow(batch)
+        } else {
             executor.execute { handleInBackground(batch) }
         }
     }
+
+    // Only the dispatcher adds under this lock and the thread only takes, so the space cannot run out after the check.
+    private fun isQueueFull() = queue.remainingCapacity() == 0
 
     private fun checkHandlerIsProcessing() = check(status.isProcessing()) {
         "Async batch handler is not processing, [status: $status]"
