@@ -8,6 +8,7 @@ import pro.vlprojects.batcher.Batcher
 import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.dispatch.Dispatcher
 import pro.vlprojects.batcher.unit.buffer.FixedEvictionPolicy
+import java.time.Duration
 
 class BatcherTests {
 
@@ -16,7 +17,7 @@ class BatcherTests {
     private val handler = RecordingEventsHandler(buffer.events)
 
     private val batcher = Batcher(
-        acceptor = Acceptor(buffer, emptyList()),
+        acceptor = Acceptor(buffer, Duration.ZERO, emptyList()),
         buffer = buffer,
         dispatcher = Dispatcher(
             buffer,

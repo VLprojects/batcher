@@ -6,6 +6,7 @@ import pro.vlprojects.batcher.Lifecycle.Status.*
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.buffer.admission.AdmissionPolicy
 import pro.vlprojects.batcher.buffer.usage.BufferUsage
+import java.time.Duration
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -18,6 +19,9 @@ public class InMemoryBuffer<R : Record<*>>(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     private val lock = ReentrantLock()
+
+    // Offers wait on it until an acknowledge frees the capacity or a stop ends the wait.
+    private val notFull = lock.newCondition()
 
     private var status = PENDING
 
@@ -35,6 +39,7 @@ public class InMemoryBuffer<R : Record<*>>(
     // Records still here are those of a batch the last flush failed to hand over: nothing will retry them.
     override fun stop(): Unit = lock.withLock {
         status = status.transit(to = STOPPED)
+        notFull.signalAll()
 
         if (queue.isNotEmpty()) {
             logger.atWarn().log {
@@ -43,13 +48,18 @@ public class InMemoryBuffer<R : Record<*>>(
         }
     }
 
-    override fun offer(records: Collection<R>): Boolean = lock.withLock {
+    override fun offer(records: Collection<R>, timeout: Duration): Boolean = lock.withLock {
         checkBufferIsProcessing()
 
-        val admitted = policies.all { policy -> policy.admits(records) }
+        var remaining = timeout.toNanos()
 
-        if (!admitted) {
-            return false
+        while (isNotAdmitted(records)) {
+            if (remaining <= 0) {
+                return false
+            }
+
+            remaining = notFull.awaitNanos(remaining)
+            checkBufferIsProcessing()
         }
 
         queue.addAll(records)
@@ -81,7 +91,12 @@ public class InMemoryBuffer<R : Record<*>>(
 
         usages.forEach { usage -> usage.track(remove = records) }
         records.clear()
+        notFull.signalAll()
     }
+
+    private fun isNotAdmitted(records: Collection<R>) = policies
+        .all { policy -> policy.admits(records) }
+        .not()
 
     private fun checkBufferIsProcessing() = check(status.isProcessing()) {
         "Buffer is not processing, [status: $status]"

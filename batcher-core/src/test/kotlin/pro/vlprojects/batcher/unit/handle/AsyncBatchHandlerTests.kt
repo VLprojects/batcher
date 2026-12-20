@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.unit.handle
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
@@ -15,8 +16,11 @@ import pro.vlprojects.batcher.overload.DiscardBackPressure
 import pro.vlprojects.batcher.overload.FallbackBackPressure
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 
 class AsyncBatchHandlerTests {
 
@@ -80,6 +84,36 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
+    fun `a full queue takes the batch once the thread frees a slot within the offer timeout`() {
+        val fallback = RecordingFallback()
+        val delegate = ScriptedHandler { release.await() }
+        val policies = listOf(FallbackBackPressure(fallback))
+        val handler = fillQueue(delegate, policies, offerTimeout = Duration.ofSeconds(5))
+
+        val handled = CompletableFuture.runAsync { handler.handle(batch) }
+        Thread.sleep(50)
+
+        assertFalse(handled.isDone)
+
+        release.countDown()
+        handled.get(5, TimeUnit.SECONDS)
+
+        awaitUntil { delegate.handled.size == 3 }
+        assertEquals(emptyList<Any>(), fallback.handled)
+    }
+
+    @Test
+    fun `a full queue deflects the batch once the offer timeout has passed`() {
+        val fallback = RecordingFallback()
+        val policies = listOf(FallbackBackPressure(fallback))
+        val handler = fillQueue(ScriptedHandler { release.await() }, policies, offerTimeout = Duration.ofMillis(20))
+
+        handler.handle(batch)
+
+        assertEquals(listOf(batch.records), fallback.handled)
+    }
+
+    @Test
     fun `a failed back pressure passes the batch to the next one`() {
         val fallback = RecordingFallback(failure = IllegalStateException("Fallback is unavailable"))
         val policies = listOf(FallbackBackPressure(fallback), DiscardBackPressure(Level.WARN))
@@ -124,10 +158,18 @@ class AsyncBatchHandlerTests {
         assertThrows<IllegalArgumentException> { createHandler(ScriptedHandler(), capacity = 0) }
     }
 
+    @Test
+    fun `the offer timeout must not be negative`() {
+        assertThrows<IllegalArgumentException> {
+            createHandler(ScriptedHandler(), offerTimeout = Duration.ofMillis(-1))
+        }
+    }
+
     private fun fillQueue(
         delegate: ScriptedHandler,
         policies: List<BackPressure<TestRecord>>,
-    ) = startHandler(delegate, capacity = 1, policies = policies).apply {
+        offerTimeout: Duration = Duration.ZERO,
+    ) = startHandler(delegate, capacity = 1, offerTimeout = offerTimeout, policies = policies).apply {
         handle(batch)
         awaitUntil { delegate.attempted.isNotEmpty() }
         handle(Batch.of(listOf(TestRecord("queued"))))
@@ -136,15 +178,17 @@ class AsyncBatchHandlerTests {
     private fun startHandler(
         delegate: ScriptedHandler,
         capacity: Int = 10,
+        offerTimeout: Duration = Duration.ZERO,
         policies: List<BackPressure<TestRecord>> = emptyList(),
-    ) = createHandler(delegate, capacity, policies).apply { start() }
+    ) = createHandler(delegate, capacity, offerTimeout, policies).apply { start() }
 
     private fun createHandler(
         delegate: ScriptedHandler,
         capacity: Int = 10,
+        offerTimeout: Duration = Duration.ZERO,
         policies: List<BackPressure<TestRecord>> = emptyList(),
     ) = delegate
         .recovering(emptyList())
-        .async(capacity, testThreadFactory(), policies)
+        .async(capacity, offerTimeout, testThreadFactory(), policies)
         .also(handlers::add)
 }

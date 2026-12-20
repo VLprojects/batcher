@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.unit
 
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.Buffer
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 class RecordingEventsBuffer : Buffer<TestRecord> {
@@ -19,7 +20,7 @@ class RecordingEventsBuffer : Buffer<TestRecord> {
     }
 
     @Synchronized
-    override fun offer(records: Collection<TestRecord>): Boolean {
+    override fun offer(records: Collection<TestRecord>, timeout: Duration): Boolean {
         events.add("offer")
         this.records.addAll(records)
 

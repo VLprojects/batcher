@@ -3,6 +3,7 @@ package pro.vlprojects.batcher.unit.dispatch
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.Buffer
 import pro.vlprojects.batcher.unit.TestRecord
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 class DispatchingBuffer(
@@ -19,7 +20,7 @@ class DispatchingBuffer(
 
     override fun stop() {}
 
-    override fun offer(records: Collection<TestRecord>) = false
+    override fun offer(records: Collection<TestRecord>, timeout: Duration) = false
 
     override fun pull(partial: Boolean) = unacknowledged
         .toList()
