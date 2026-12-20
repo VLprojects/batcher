@@ -14,7 +14,7 @@ public final class pro/vlprojects/batcher/Batch$Factory {
 }
 
 public final class pro/vlprojects/batcher/Batcher : pro/vlprojects/batcher/Lifecycle {
-	public fun <init> (Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/buffer/RecordBuffer;Lpro/vlprojects/batcher/dispatch/Dispatcher;)V
+	public fun <init> (Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/buffer/Buffer;Lpro/vlprojects/batcher/dispatch/Dispatcher;)V
 	public final fun process (Ljava/util/Collection;)V
 	public final fun process (Lpro/vlprojects/batcher/Record;)V
 	public fun start ()V
@@ -46,7 +46,7 @@ public final class pro/vlprojects/batcher/accept/AcceptanceFailedException : jav
 }
 
 public final class pro/vlprojects/batcher/accept/Acceptor : pro/vlprojects/batcher/Lifecycle {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/RecordBuffer;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/Buffer;Ljava/util/List;)V
 	public final fun accept (Ljava/util/Collection;)V
 	public final fun accept (Lpro/vlprojects/batcher/Record;)V
 	public fun start ()V
@@ -71,7 +71,14 @@ public final class pro/vlprojects/batcher/accept/backpressure/FallbackBackPressu
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class pro/vlprojects/batcher/buffer/InMemoryRecordBuffer : pro/vlprojects/batcher/buffer/RecordBuffer {
+public abstract interface class pro/vlprojects/batcher/buffer/Buffer : pro/vlprojects/batcher/Lifecycle {
+	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
+	public abstract fun flush ()Ljava/util/List;
+	public abstract fun offer (Ljava/util/Collection;)Z
+	public abstract fun pull (Z)Ljava/util/List;
+}
+
+public final class pro/vlprojects/batcher/buffer/InMemoryBuffer : pro/vlprojects/batcher/buffer/Buffer {
 	public fun <init> (ILjava/util/List;Ljava/util/List;)V
 	public fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public fun flush ()Ljava/util/List;
@@ -80,13 +87,6 @@ public final class pro/vlprojects/batcher/buffer/InMemoryRecordBuffer : pro/vlpr
 	public fun pull (Z)Ljava/util/List;
 	public fun start ()V
 	public fun stop ()V
-}
-
-public abstract interface class pro/vlprojects/batcher/buffer/RecordBuffer : pro/vlprojects/batcher/Lifecycle {
-	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
-	public abstract fun flush ()Ljava/util/List;
-	public abstract fun offer (Ljava/util/Collection;)Z
-	public abstract fun pull (Z)Ljava/util/List;
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/admission/AdmissionPolicy {
@@ -113,7 +113,7 @@ public final class pro/vlprojects/batcher/buffer/admission/CapacityAdmissionPoli
 
 public final class pro/vlprojects/batcher/buffer/eviction/AgeEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
 	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/TimeUsage;Ljava/time/Duration;)V
-	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
+	public fun evict (Lpro/vlprojects/batcher/buffer/Buffer;)Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public final fun getThreshold ()Ljava/time/Duration;
 	public fun isEvictionRequired ()Z
@@ -121,14 +121,14 @@ public final class pro/vlprojects/batcher/buffer/eviction/AgeEvictionPolicy : pr
 
 public final class pro/vlprojects/batcher/buffer/eviction/CapacityEvictionPolicy : pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
 	public fun <init> (Lpro/vlprojects/batcher/buffer/usage/CountUsage;I)V
-	public fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
+	public fun evict (Lpro/vlprojects/batcher/buffer/Buffer;)Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public final fun getThreshold ()I
 	public fun isEvictionRequired ()Z
 }
 
 public abstract interface class pro/vlprojects/batcher/buffer/eviction/EvictionPolicy {
-	public abstract fun evict (Lpro/vlprojects/batcher/buffer/RecordBuffer;)Ljava/util/List;
+	public abstract fun evict (Lpro/vlprojects/batcher/buffer/Buffer;)Ljava/util/List;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun isEvictionRequired ()Z
 }
@@ -172,7 +172,7 @@ public final class pro/vlprojects/batcher/dispatch/DispatchScheduler {
 }
 
 public final class pro/vlprojects/batcher/dispatch/Dispatcher : pro/vlprojects/batcher/Lifecycle {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/RecordBuffer;Ljava/util/List;Ljava/util/List;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/Buffer;Ljava/util/List;Ljava/util/List;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
 	public final fun dispatch ()V
 	public fun start ()V
 	public fun stop ()V

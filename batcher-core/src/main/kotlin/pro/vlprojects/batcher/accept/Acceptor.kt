@@ -5,13 +5,13 @@ import pro.vlprojects.batcher.Lifecycle
 import pro.vlprojects.batcher.Lifecycle.Status
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
-import pro.vlprojects.batcher.buffer.RecordBuffer
+import pro.vlprojects.batcher.buffer.Buffer
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
 public class Acceptor<R : Record<*>>(
-    private val buffer: RecordBuffer<R>,
+    private val buffer: Buffer<R>,
     private val backPressures: List<AcceptBackPressure<R>>,
 ) : Lifecycle {
 

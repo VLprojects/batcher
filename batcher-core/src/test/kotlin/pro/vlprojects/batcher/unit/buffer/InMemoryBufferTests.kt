@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.buffer.InMemoryRecordBuffer
+import pro.vlprojects.batcher.buffer.InMemoryBuffer
 import pro.vlprojects.batcher.buffer.admission.CapacityAdmissionPolicy
 import pro.vlprojects.batcher.buffer.usage.CountUsage
 import pro.vlprojects.batcher.buffer.usage.TimeUsage
@@ -15,7 +15,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.InstantSource
 
-class InMemoryRecordBufferTests {
+class InMemoryBufferTests {
 
     private val now = Instant.parse("2026-10-21T10:00:10Z")
 
@@ -225,12 +225,12 @@ class InMemoryRecordBufferTests {
     private fun startBuffer(
         batchSize: Int = 10,
         capacity: Int = 10,
-    ) = createBuffer(batchSize, capacity).apply(InMemoryRecordBuffer<TestRecord>::start)
+    ) = createBuffer(batchSize, capacity).apply(InMemoryBuffer<TestRecord>::start)
 
     private fun createBuffer(
         batchSize: Int = 10,
         capacity: Int = 10,
-    ) = InMemoryRecordBuffer<TestRecord>(
+    ) = InMemoryBuffer<TestRecord>(
         batchSize = batchSize,
         usages = listOf(count, time),
         policies = listOf(CapacityAdmissionPolicy(count, capacity)),

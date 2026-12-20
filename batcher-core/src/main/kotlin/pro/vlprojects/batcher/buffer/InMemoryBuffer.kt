@@ -9,13 +9,13 @@ import pro.vlprojects.batcher.buffer.usage.BufferUsage
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-public class InMemoryRecordBuffer<R : Record<*>>(
+public class InMemoryBuffer<R : Record<*>>(
     public val batchSize: Int,
     private val usages: List<BufferUsage<R, *>>,
     private val policies: List<AdmissionPolicy<R>>,
-) : RecordBuffer<R> {
+) : Buffer<R> {
 
-    private val logger = LoggerFactory.getLogger(InMemoryRecordBuffer::class.java)
+    private val logger = LoggerFactory.getLogger(InMemoryBuffer::class.java)
 
     private val lock = ReentrantLock()
 
@@ -38,7 +38,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
 
         if (queue.isNotEmpty()) {
             logger.atWarn().log {
-                "Record buffer stopped and lost the records not acknowledged, [records: ${queue.size}]"
+                "Buffer stopped and lost the records not acknowledged, [records: ${queue.size}]"
             }
         }
     }
@@ -84,7 +84,7 @@ public class InMemoryRecordBuffer<R : Record<*>>(
     }
 
     private fun checkBufferIsProcessing() = check(status.isProcessing()) {
-        "Record buffer is not processing, [status: $status]"
+        "Buffer is not processing, [status: $status]"
     }
 
     private fun List<R>.toBatches(partial: Boolean) = this
