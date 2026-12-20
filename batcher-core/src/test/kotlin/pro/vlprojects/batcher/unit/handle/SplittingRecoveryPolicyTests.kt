@@ -34,15 +34,15 @@ class SplittingRecoveryPolicyTests {
     }
 
     @Test
-    fun `the next step splits only the parts that failed`() {
+    fun `a failed part is split down to the smallest size before the next part is tried`() {
         val handler = ScriptedHandler { attempt -> check(second !in attempt) { "Insert failed" } }
 
         val unrecovered = createPolicy(2, 1).recover(batch, failure, handler)
 
         assertEquals(listOf(second), unrecovered?.records)
-        assertEquals(listOf(listOf(third, fourth), listOf(first)), handler.handled)
+        assertEquals(listOf(listOf(first), listOf(third, fourth)), handler.handled)
         assertEquals(
-            listOf(listOf(first, second), listOf(third, fourth), listOf(first), listOf(second)),
+            listOf(listOf(first, second), listOf(first), listOf(second), listOf(third, fourth)),
             handler.attempted,
         )
     }

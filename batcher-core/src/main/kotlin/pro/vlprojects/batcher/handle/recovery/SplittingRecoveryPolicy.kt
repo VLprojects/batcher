@@ -26,36 +26,29 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
             return batch
         }
 
-        logger
-            .atDebug()
-            .setCause(failure)
-            .log { "Batch is not handled, retrying it in parts, [batch: $batch, splits: $splits]" }
+        logRetry(batch, failure)
 
-        var failedParts = listOf(batch)
-
-        for (size in splits) {
-            failedParts = failedParts
-                .flatMap { part -> part.chunked(size) }
-                .mapNotNull { part -> retry(part, handler) }
-        }
+        val unhandled = retryParts(batch, splits, handler)
 
         return when {
-            failedParts.isEmpty() -> {
-                null
-            }
-
-            else -> {
-                failedParts
-                    .flatMap(Batch<R>::records)
-                    .let { records -> Batch.of(records, id = batch.id) }
-            }
+            unhandled.isEmpty() -> null
+            else -> Batch.of(unhandled, id = batch.id)
         }
     }
 
-    // Returns the part when it fails again; once the thread is interrupted, without a try.
-    private fun retry(part: Batch<R>, handler: BatchHandler<R>): Batch<R>? {
+    // Depth first: a failed part goes down to the smallest split before the next part is tried.
+    private fun retryParts(batch: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
+        val size = splits.firstOrNull() ?: return batch.records
+
+        return batch
+            .chunked(size)
+            .flatMap { part -> retry(part, splits.drop(1), handler) }
+    }
+
+    // Returns the records left unhandled; once the thread is interrupted, nothing is tried.
+    private fun retry(part: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         if (Thread.currentThread().isInterrupted) {
-            return part
+            return part.records
         }
 
         val handled = handler
@@ -64,8 +57,13 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
             .isSuccess
 
         return when {
-            handled -> null
-            else -> part
+            handled -> emptyList()
+            else -> retryParts(part, splits, handler)
         }
     }
+
+    private fun logRetry(batch: Batch<R>, failure: Throwable) = logger
+        .atDebug()
+        .setCause(failure)
+        .log { "Batch is not handled, retrying it in parts, [batch: $batch, splits: $splits]" }
 }
