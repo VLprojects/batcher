@@ -115,5 +115,7 @@ class SplittingRecoveryPolicyTests {
         assertThrows<IllegalArgumentException> { createPolicy(1, 10) }
     }
 
-    private fun createPolicy(vararg chunkSizes: Int) = SplittingRecoveryPolicy<TestRecord>(chunkSizes.toList())
+    private fun createPolicy(vararg descendingBatchSizes: Int) = SplittingRecoveryPolicy<TestRecord>(
+        descendingBatchSizes.toList(),
+    )
 }
