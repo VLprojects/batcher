@@ -28,10 +28,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         logRetry(batch, failure)
 
-        // The batch has already failed: the retries start with its parts.
-        val unhandled = batch
-            .chunked(splits.first())
-            .flatMap { part -> retryRecursively(part, splits.drop(1), handler) }
+        val unhandled = retryRecursively(batch, splits, handler)
 
         return when {
             unhandled.isEmpty() -> null
@@ -41,23 +38,30 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
     // Depth first: a failed part goes down to the smallest split before the next part is tried.
     // Each level drops a split, so the depth never exceeds the number of splits.
-    private fun retryRecursively(part: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
+    private fun retryRecursively(failed: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
+        val size = splits.firstOrNull() ?: return failed.records
+        val nextSplits = splits.drop(1)
+
+        return failed
+            .chunked(size)
+            .flatMap { part ->
+                when {
+                    attempt(part, handler) -> emptyList()
+                    else -> retryRecursively(part, nextSplits, handler)
+                }
+            }
+    }
+
+    // Once the thread is interrupted, nothing is tried: the parts left stay unhandled.
+    private fun attempt(part: Batch<R>, handler: BatchHandler<R>): Boolean {
         if (Thread.currentThread().isInterrupted) {
-            return part.records
+            return false
         }
 
-        val handled = handler
+        return handler
             .runCatching { handle(part) }
             .onFailure(Throwable::restoreInterruption)
             .isSuccess
-        val size = splits.firstOrNull()
-        val nextSplits = splits.drop(1)
-
-        return when {
-            handled -> emptyList()
-            size == null -> part.records
-            else -> part.chunked(size).flatMap { smallerPart -> retryRecursively(smallerPart, nextSplits, handler) }
-        }
     }
 
     private fun logRetry(batch: Batch<R>, failure: Throwable) = logger
