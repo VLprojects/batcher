@@ -55,7 +55,7 @@ public class AsyncBatchHandler<R : Record<*>>(
 
         when {
             isQueueFull() -> deflectOverflow(batch)
-            else -> executor.execute { handleInBackground(batch) }
+            else -> executor.execute { handleByDelegate(batch) }
         }
     }
 
@@ -87,7 +87,7 @@ public class AsyncBatchHandler<R : Record<*>>(
         .setCause(failure)
         .log { "Back pressure failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
 
-    private fun handleInBackground(batch: Batch<R>) = delegate
+    private fun handleByDelegate(batch: Batch<R>) = delegate
         .runCatching { handle(batch) }
         .onFailure(Throwable::restoreInterruption)
         .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
