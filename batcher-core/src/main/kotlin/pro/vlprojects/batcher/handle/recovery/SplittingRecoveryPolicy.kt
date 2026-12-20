@@ -35,14 +35,14 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         var failed = batch
 
         for (size in splits) {
-            failed = retryInParts(failed, size, handler) ?: return null
+            failed = retrySplit(failed, size, handler) ?: return null
         }
 
         return failed
     }
 
     // Returns the records of the failed parts as one batch, null once every part is handled.
-    private fun retryInParts(batch: Batch<R>, size: Int, handler: BatchHandler<R>): Batch<R>? {
+    private fun retrySplit(batch: Batch<R>, size: Int, handler: BatchHandler<R>): Batch<R>? {
         val failedRecords = batch.records
             .chunked(size)
             .map { records -> Batch.of(records, id = batch.id) }
