@@ -33,7 +33,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         return Batch.of(unhandled, id = batch.id)
     }
 
-    // The sequence keeps it depth first: a failed part goes down to the smallest split before the next part is attempted.
+    // The sequence keeps it depth first: a failed part goes down to the smallest split before the next part is handled.
     // Each level drops a split, so the depth never exceeds the number of splits.
     private fun splitAndRetry(failed: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         val size = splits.firstOrNull() ?: return failed.records
@@ -41,13 +41,13 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         return failed
             .chunked(size)
             .asSequence()
-            .filterNot { part -> attempt(part, handler) }
+            .filterNot { part -> handle(part, handler) }
             .flatMap { part -> splitAndRetry(part, splits.drop(1), handler) }
             .toList()
     }
 
     // Once the thread is interrupted, nothing is tried: the parts left count as failed.
-    private fun attempt(part: Batch<R>, handler: BatchHandler<R>): Boolean {
+    private fun handle(part: Batch<R>, handler: BatchHandler<R>): Boolean {
         if (Thread.currentThread().isInterrupted) {
             return false
         }
