@@ -28,7 +28,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         logRetry(batch, failure)
 
-        val unhandled = retryParts(batch, splits, handler)
+        val unhandled = retryDepthFirst(batch, splits, handler)
 
         return when {
             unhandled.isEmpty() -> null
@@ -36,8 +36,8 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         }
     }
 
-    // Depth first: a failed part goes down to the smallest split before the next part is tried.
-    private fun retryParts(batch: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
+    // A failed part goes down to the smallest split before the next part is tried.
+    private fun retryDepthFirst(batch: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         val size = splits.firstOrNull() ?: return batch.records
 
         return batch
@@ -58,7 +58,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         return when {
             handled -> emptyList()
-            else -> retryParts(part, splits, handler)
+            else -> retryDepthFirst(part, splits, handler)
         }
     }
 
