@@ -6,7 +6,8 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.recovery.RecoveryPolicy
 
-// Records no policy recovers fail the batch: the dispatcher dispatches it again later.
+// Policies get what the delegate left, or the whole batch when it threw; the dispatcher dispatches the batch again
+// when anything is left.
 public class RecoveringBatchHandler<R : Record<*>>(
     private val delegate: BatchHandler<R>,
     private val policies: List<RecoveryPolicy<R>>,
@@ -18,28 +19,31 @@ public class RecoveringBatchHandler<R : Record<*>>(
 
     override fun stop(): Unit = delegate.stop()
 
-    override fun handle(batch: Batch<R>) {
-        val failure = delegate
+    override fun handle(batch: Batch<R>): Batch<R> {
+        val handling = delegate
             .runCatching { handle(batch) }
             .onFailure(Throwable::restoreInterruption)
-            .exceptionOrNull()
-            ?: return
-
-        var remaining = batch
+        val failure = handling.exceptionOrNull()
+        var remaining = handling.getOrDefault(batch)
 
         for (policy in policies) {
-            remaining = recoverWith(policy, remaining, failure)
-
             if (remaining.isEmpty()) {
-                return
+                break
             }
+
+            remaining = recoverWith(policy, remaining, failure)
         }
 
-        throw failure
+        // After a throw, rethrow rather than return what is left: the dispatcher acts alike on both and logs the cause.
+        return when {
+            remaining.isEmpty() -> remaining
+            failure != null -> throw failure
+            else -> remaining
+        }
     }
 
     // A failed policy leaves the whole batch to the next one.
-    private fun recoverWith(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = policy
+    private fun recoverWith(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable?) = policy
         .runCatching { recover(batch, failure, delegate) }
         .onFailure(Throwable::restoreInterruption)
         .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }

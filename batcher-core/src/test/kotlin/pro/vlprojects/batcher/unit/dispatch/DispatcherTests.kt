@@ -97,6 +97,19 @@ class DispatcherTests {
     }
 
     @Test
+    fun `a batch a handler leaves records of is not acknowledged and is dispatched to all again`() {
+        val leaving = RecordingHandler(unhandled = batch.records.take(1))
+        val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = true)), listOf(handler, leaving))
+
+        dispatcher.dispatch()
+        dispatcher.dispatch()
+
+        assertEquals(listOf(batch), buffer.unacknowledged)
+        assertEquals(listOf(batch, batch), handler.handled)
+        assertEquals(listOf(batch, batch), leaving.handled)
+    }
+
+    @Test
     fun `stopping dispatches what is left without asking the policies`() {
         val dispatcher = createDispatcher(listOf(FixedEvictionPolicy(required = false)), listOf(handler))
 

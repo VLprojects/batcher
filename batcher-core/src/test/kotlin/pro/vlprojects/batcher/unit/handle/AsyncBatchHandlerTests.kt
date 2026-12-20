@@ -2,6 +2,7 @@ package pro.vlprojects.batcher.unit.handle
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
@@ -16,7 +17,6 @@ import pro.vlprojects.batcher.overload.FallbackBackPressure
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.RejectedExecutionException
 
 class AsyncBatchHandlerTests {
 
@@ -37,9 +37,10 @@ class AsyncBatchHandlerTests {
         val delegate = ScriptedHandler()
         val handler = startHandler(delegate)
 
-        handler.handle(batch)
+        val unhandled = handler.handle(batch)
 
         awaitUntil { delegate.handled.isNotEmpty() }
+        assertTrue(unhandled.isEmpty())
         assertEquals(listOf("test-handle"), delegate.threads)
     }
 
@@ -74,8 +75,9 @@ class AsyncBatchHandlerTests {
         val fallback = RecordingFallback()
         val handler = fillQueue(ScriptedHandler { release.await() }, listOf(FallbackBackPressure(fallback)))
 
-        handler.handle(batch)
+        val unhandled = handler.handle(batch)
 
+        assertTrue(unhandled.isEmpty())
         assertEquals(listOf(batch.records), fallback.handled)
     }
 
@@ -90,10 +92,12 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
-    fun `a full queue rejects the batch when no back pressure deflects it`() {
+    fun `a full queue returns the whole batch when no back pressure deflects it`() {
         val handler = fillQueue(ScriptedHandler { release.await() }, emptyList())
 
-        assertThrows<RejectedExecutionException> { handler.handle(batch) }
+        val unhandled = handler.handle(batch)
+
+        assertEquals(batch, unhandled)
     }
 
     @Test

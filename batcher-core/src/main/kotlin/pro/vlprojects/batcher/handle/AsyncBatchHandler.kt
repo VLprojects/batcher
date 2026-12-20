@@ -7,7 +7,6 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.overload.BackPressure
 import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -50,12 +49,13 @@ public class AsyncBatchHandler<R : Record<*>>(
         delegate.stop()
     }
 
-    override fun handle(batch: Batch<R>): Unit = lock.withLock {
+    // Returns the whole batch when the queue is full and no back pressure deflects it: the dispatcher keeps it.
+    override fun handle(batch: Batch<R>): Batch<R> = lock.withLock {
         checkHandlerIsProcessing()
 
         when {
             isQueueFull() -> deflectOverflow(batch)
-            else -> executor.execute { handleByDelegate(batch) }
+            else -> enqueue(batch)
         }
     }
 
@@ -66,14 +66,22 @@ public class AsyncBatchHandler<R : Record<*>>(
     // Only the dispatcher adds under this lock and the thread only takes, so the space cannot run out after the check.
     private fun isQueueFull() = queue.remainingCapacity() == 0
 
-    private fun deflectOverflow(batch: Batch<R>) {
+    private fun enqueue(batch: Batch<R>): Batch<R> {
+        executor.execute { handleByDelegate(batch) }
+
+        return Batch.empty(batch.id)
+    }
+
+    private fun deflectOverflow(batch: Batch<R>): Batch<R> {
         val deflected = policies.any { policy -> isDeflectedBy(policy, batch) }
 
         if (deflected) {
-            return
+            return Batch.empty(batch.id)
         }
 
-        throw RejectedExecutionException("Batch queue is full, [batch: $batch, capacity: $capacity]")
+        logRejectedBatch(batch)
+
+        return batch
     }
 
     private fun isDeflectedBy(policy: BackPressure<R>, batch: Batch<R>) = policy
@@ -84,8 +92,13 @@ public class AsyncBatchHandler<R : Record<*>>(
 
     private fun handleByDelegate(batch: Batch<R>) = delegate
         .runCatching { handle(batch) }
+        .onSuccess { unrecovered -> logUnrecoveredRecords(batch, unrecovered) }
         .onFailure(Throwable::restoreInterruption)
         .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
+
+    private fun logRejectedBatch(batch: Batch<R>) = logger
+        .atWarn()
+        .log { "Batch queue is full, no back pressure deflected the batch, [batch: $batch, capacity: $capacity]" }
 
     private fun logPolicyFailure(policy: BackPressure<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
@@ -96,4 +109,16 @@ public class AsyncBatchHandler<R : Record<*>>(
         .atError()
         .setCause(failure)
         .log { "Queued batch is lost, no recovery policy recovered it, [batch: $batch]" }
+
+    private fun logUnrecoveredRecords(batch: Batch<R>, unrecovered: Batch<R>) {
+        if (unrecovered.isEmpty()) {
+            return
+        }
+
+        logger
+            .atError()
+            .log {
+                "Queued records are lost, no recovery policy recovered them, [batch: $batch, lost: ${unrecovered.size}]"
+            }
+    }
 }

@@ -30,12 +30,38 @@ class RecoveringBatchHandlerTests {
         val delegate = ScriptedHandler()
         val policy = RecordingRecoveryPolicy()
 
-        delegate
+        val unhandled = delegate
             .recovering(listOf(policy))
             .handle(batch)
 
+        assertTrue(unhandled.isEmpty())
         assertEquals(listOf(batch.records), delegate.handled)
         assertEquals(emptyList<Any>(), policy.recovered)
+    }
+
+    @Test
+    fun `the records the delegate leaves go to the first policy without a failure`() {
+        val policy = RecordingRecoveryPolicy()
+
+        val unhandled = ScriptedHandler(leaving = { listOf(second) })
+            .recovering(listOf(policy))
+            .handle(batch)
+
+        assertTrue(unhandled.isEmpty())
+        assertEquals(listOf(listOf(second)), policy.recovered)
+        assertEquals(listOf(null), policy.failures)
+    }
+
+    @Test
+    fun `the records no policy recovers from what the delegate leaves are returned`() {
+        val policy = RecordingRecoveryPolicy { failed -> failed }
+
+        val unhandled = ScriptedHandler(leaving = { listOf(second) })
+            .recovering(listOf(policy))
+            .handle(batch)
+
+        assertEquals(listOf(second), unhandled.records)
+        assertEquals(batch.id, unhandled.id)
     }
 
     @Test
@@ -100,7 +126,9 @@ class RecoveringBatchHandlerTests {
     fun `recovered records do not fail the batch`() {
         val handler = failingDelegate.recovering(listOf(RecordingRecoveryPolicy()))
 
-        assertDoesNotThrow { handler.handle(batch) }
+        val unhandled = assertDoesNotThrow { handler.handle(batch) }
+
+        assertTrue(unhandled.isEmpty())
     }
 
     @Test

@@ -10,9 +10,11 @@ class RecordingEventsHandler(
 
     val handled = CopyOnWriteArrayList<Batch<TestRecord>>()
 
-    override fun handle(batch: Batch<TestRecord>) {
+    override fun handle(batch: Batch<TestRecord>): Batch<TestRecord> {
         events.add("handle")
         handled.add(batch)
+
+        return Batch.empty(batch.id)
     }
 
     override fun start() {

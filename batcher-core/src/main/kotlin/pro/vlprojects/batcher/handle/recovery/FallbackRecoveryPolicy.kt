@@ -14,7 +14,7 @@ public class FallbackRecoveryPolicy<R : Record<*>>(
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R> {
+    override fun recover(batch: Batch<R>, failure: Throwable?, handler: BatchHandler<R>): Batch<R> {
         fallback.handle(batch.records)
 
         logger
