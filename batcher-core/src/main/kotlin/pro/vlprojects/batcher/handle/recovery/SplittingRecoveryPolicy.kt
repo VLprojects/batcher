@@ -32,28 +32,30 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
             .setCause(failure)
             .log { "Batch is not handled, retrying it in parts, [batch: $batch, splits: $splits]" }
 
-        var failed = batch
+        var failedParts = listOf(batch)
 
         for (size in splits) {
-            failed = retrySplit(failed, size, handler) ?: return null
+            failedParts = failedParts
+                .flatMap { part -> split(part, size) }
+                .mapNotNull { part -> retry(part, handler) }
         }
-
-        return failed
-    }
-
-    // Returns the records of the failed parts as one batch, null once every part is handled.
-    private fun retrySplit(batch: Batch<R>, size: Int, handler: BatchHandler<R>): Batch<R>? {
-        val failedRecords = batch.records
-            .chunked(size)
-            .map { records -> Batch.of(records, id = batch.id) }
-            .mapNotNull { part -> retry(part, handler) }
-            .flatMap(Batch<R>::records)
 
         return when {
-            failedRecords.isEmpty() -> null
-            else -> Batch.of(failedRecords, id = batch.id)
+            failedParts.isEmpty() -> {
+                null
+            }
+
+            else -> {
+                failedParts
+                    .flatMap(Batch<R>::records)
+                    .let { records -> Batch.of(records, id = batch.id) }
+            }
         }
     }
+
+    private fun split(batch: Batch<R>, size: Int) = batch.records
+        .chunked(size)
+        .map { records -> Batch.of(records, id = batch.id) }
 
     // Returns the part when it fails again; once the thread is interrupted, without a try.
     private fun retry(part: Batch<R>, handler: BatchHandler<R>): Batch<R>? {

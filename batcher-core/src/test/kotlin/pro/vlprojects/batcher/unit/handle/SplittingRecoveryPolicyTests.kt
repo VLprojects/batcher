@@ -100,17 +100,17 @@ class SplittingRecoveryPolicyTests {
     }
 
     @Test
-    fun `the part sizes must not be empty`() {
+    fun `the splits must not be empty`() {
         assertThrows<IllegalArgumentException> { createPolicy() }
     }
 
     @Test
-    fun `the part sizes must be positive`() {
+    fun `the split sizes must be positive`() {
         assertThrows<IllegalArgumentException> { createPolicy(0) }
     }
 
     @Test
-    fun `the part sizes must decrease with every step`() {
+    fun `the split sizes must descend`() {
         assertThrows<IllegalArgumentException> { createPolicy(10, 10) }
         assertThrows<IllegalArgumentException> { createPolicy(1, 10) }
     }
