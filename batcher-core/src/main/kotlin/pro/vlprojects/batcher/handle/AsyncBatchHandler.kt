@@ -6,10 +6,11 @@ import pro.vlprojects.batcher.Lifecycle.Status.*
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.overload.BackPressure
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.Semaphore
 import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -23,19 +24,19 @@ public class AsyncBatchHandler<R : Record<*>>(
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    private val executor = Executors.newSingleThreadExecutor(threadFactory)
+    init {
+        require(capacity > 0) { "Capacity must be positive, [capacity: $capacity]" }
+    }
 
-    // The executor queue has no bound of its own: a permit per batch queued or in progress keeps it to the capacity.
-    private val queueSpace = Semaphore(capacity)
+    // Holds the batches waiting for the thread: the one in progress is already out of it.
+    private val queue = LinkedBlockingQueue<Runnable>(capacity)
+
+    private val executor = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, queue, threadFactory)
 
     // Start and stop come from the lifecycle thread, handle from the dispatcher.
     private val lock = ReentrantLock()
 
     private var status = PENDING
-
-    init {
-        require(capacity > 0) { "Capacity must be positive, [capacity: $capacity]" }
-    }
 
     override fun start(): Unit = lock.withLock {
         status = status.transit(to = PROCESSING)
@@ -53,13 +54,14 @@ public class AsyncBatchHandler<R : Record<*>>(
         lock.withLock {
             checkHandlerIsProcessing()
 
-            if (queueSpace.tryAcquire()) {
-                executor.execute { handleAndRelease(batch) }
+            // Only the dispatcher adds under this lock and the thread only takes, so the space cannot run out after the check.
+            if (queue.remainingCapacity() == 0) {
+                deflectOverflow(batch)
 
                 return
             }
 
-            deflectOverflow(batch)
+            executor.execute { handleInBackground(batch) }
         }
     }
 
@@ -88,15 +90,11 @@ public class AsyncBatchHandler<R : Record<*>>(
         .setCause(failure)
         .log { "Back pressure failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
 
-    private fun handleAndRelease(batch: Batch<R>) {
-        try {
-            delegate
-                .runCatching { handle(batch) }
-                .onFailure(Throwable::restoreInterruption)
-                .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
-        } finally {
-            queueSpace.release()
-        }
+    private fun handleInBackground(batch: Batch<R>) {
+        delegate
+            .runCatching { handle(batch) }
+            .onFailure(Throwable::restoreInterruption)
+            .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
     }
 
     private fun logUnrecoveredBatch(batch: Batch<R>, failure: Throwable) = logger

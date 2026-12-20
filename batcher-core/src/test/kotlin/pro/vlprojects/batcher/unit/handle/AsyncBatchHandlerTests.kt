@@ -130,6 +130,7 @@ class AsyncBatchHandlerTests {
     ) = startHandler(delegate, capacity = 1, policies = policies).apply {
         handle(batch)
         awaitUntil { delegate.attempted.isNotEmpty() }
+        handle(Batch.of(listOf(TestRecord("queued"))))
     }
 
     private fun startHandler(
