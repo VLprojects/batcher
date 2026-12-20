@@ -28,7 +28,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         logRetry(batch, failure)
 
-        val unhandled = split(batch, splits, handler)
+        val unhandled = retryInSmallerParts(batch, splits, handler)
 
         return when {
             unhandled.isEmpty() -> null
@@ -37,7 +37,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
     }
 
     // Retries the parts one by one: a failed part goes down to the smallest split before the next one is tried.
-    private fun split(batch: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
+    private fun retryInSmallerParts(batch: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         val size = splits.firstOrNull() ?: return batch.records
 
         return batch
@@ -58,7 +58,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         return when {
             handled -> emptyList()
-            else -> split(part, splits, handler)
+            else -> retryInSmallerParts(part, splits, handler)
         }
     }
 
