@@ -39,12 +39,13 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         return failed
             .chunked(size)
-            .flatMap { part ->
-                when {
-                    attempt(part, handler) -> emptyList()
-                    else -> retryRecursively(part, splits.drop(1), handler)
-                }
-            }
+            .flatMap { part -> retry(part, splits, handler) }
+    }
+
+    // A failed part goes on with the splits after the one that made it.
+    private fun retry(part: Batch<R>, splits: List<Int>, handler: BatchHandler<R>) = when {
+        attempt(part, handler) -> emptyList()
+        else -> retryRecursively(part, splits.drop(1), handler)
     }
 
     // Once the thread is interrupted, nothing is tried: the parts left stay unhandled.
