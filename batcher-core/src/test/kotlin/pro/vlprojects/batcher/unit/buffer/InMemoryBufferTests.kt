@@ -14,6 +14,9 @@ import pro.vlprojects.batcher.unit.TestRecord
 import java.time.Duration
 import java.time.Instant
 import java.time.InstantSource
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 
 class InMemoryBufferTests {
 
@@ -172,6 +175,44 @@ class InMemoryBufferTests {
     }
 
     @Test
+    fun `an offer waits until an acknowledge frees the capacity`() {
+        val buffer = startBuffer(capacity = 1)
+        buffer.offer(listOf(TestRecord("first")))
+        val pulled = buffer.pull(partial = true).single()
+
+        val offered = offerAsync(buffer, TestRecord("second"))
+        Thread.sleep(50)
+
+        assertFalse(offered.isDone)
+
+        buffer.acknowledge(pulled)
+
+        assertTrue(offered.get(5, TimeUnit.SECONDS))
+        assertEquals(listOf(listOf(TestRecord("second"))), buffer.flush().map(Batch<TestRecord>::records))
+    }
+
+    @Test
+    fun `an offer gives up once the timeout has passed`() {
+        val buffer = startBuffer(capacity = 1)
+        buffer.offer(listOf(TestRecord("first")))
+
+        assertFalse(buffer.offer(listOf(TestRecord("second")), Duration.ofMillis(20)))
+    }
+
+    @Test
+    fun `a stop ends the wait of an offer`() {
+        val buffer = startBuffer(capacity = 1)
+        buffer.offer(listOf(TestRecord("first")))
+
+        val offered = offerAsync(buffer, TestRecord("second"))
+        Thread.sleep(50)
+        buffer.stop()
+
+        val failure = assertThrows<ExecutionException> { offered.get(5, TimeUnit.SECONDS) }
+        assertTrue(failure.cause is IllegalStateException)
+    }
+
+    @Test
     fun `an empty buffer has no time usage`() {
         startBuffer()
 
@@ -226,6 +267,9 @@ class InMemoryBufferTests {
         batchSize: Int = 10,
         capacity: Int = 10,
     ) = createBuffer(batchSize, capacity).apply(InMemoryBuffer<TestRecord>::start)
+
+    private fun offerAsync(buffer: InMemoryBuffer<TestRecord>, record: TestRecord) = CompletableFuture
+        .supplyAsync { buffer.offer(listOf(record), Duration.ofSeconds(5)) }
 
     private fun createBuffer(
         batchSize: Int = 10,

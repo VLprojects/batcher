@@ -8,6 +8,7 @@ import pro.vlprojects.batcher.accept.Acceptor
 import pro.vlprojects.batcher.overload.BackPressure
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.overload.RecordingBackPressure
+import java.time.Duration
 
 class AcceptorTests {
 
@@ -52,6 +53,20 @@ class AcceptorTests {
     }
 
     @Test
+    fun `the buffer waits for capacity up to the offer timeout`() {
+        val acceptor = Acceptor(buffer, Duration.ofSeconds(1), listOf(backPressure)).apply { start() }
+
+        acceptor.accept(TestRecord("first"))
+
+        assertEquals(listOf(Duration.ofSeconds(1)), buffer.timeouts)
+    }
+
+    @Test
+    fun `the offer timeout must not be negative`() {
+        assertThrows<IllegalArgumentException> { Acceptor(buffer, Duration.ofMillis(-1), listOf(backPressure)) }
+    }
+
+    @Test
     fun `a failed back pressure passes the records on to the next one`() {
         val failed = RecordingBackPressure(failure = IllegalStateException("fallback is down"))
         val acceptor = startAcceptor(listOf(failed, backPressure))
@@ -80,7 +95,7 @@ class AcceptorTests {
 
     @Test
     fun `records are not accepted before the acceptor is started`() {
-        val acceptor = Acceptor(buffer, listOf(backPressure))
+        val acceptor = Acceptor(buffer, Duration.ZERO, listOf(backPressure))
 
         assertThrows<IllegalStateException> { acceptor.accept(TestRecord("early")) }
         assertEquals(emptyList<Any>(), buffer.added)
@@ -113,6 +128,6 @@ class AcceptorTests {
         assertEquals(0, buffer.stops)
     }
 
-    private fun startAcceptor(policies: List<BackPressure<TestRecord>>) = Acceptor(buffer, policies)
+    private fun startAcceptor(policies: List<BackPressure<TestRecord>>) = Acceptor(buffer, Duration.ZERO, policies)
         .apply { start() }
 }

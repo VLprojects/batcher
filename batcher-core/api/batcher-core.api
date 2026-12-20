@@ -49,7 +49,7 @@ public final class pro/vlprojects/batcher/accept/AcceptanceFailedException : jav
 }
 
 public final class pro/vlprojects/batcher/accept/Acceptor : pro/vlprojects/batcher/Lifecycle {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/Buffer;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/Buffer;Ljava/time/Duration;Ljava/util/List;)V
 	public final fun accept (Ljava/util/Collection;)V
 	public final fun accept (Lpro/vlprojects/batcher/Record;)V
 	public fun start ()V
@@ -59,7 +59,8 @@ public final class pro/vlprojects/batcher/accept/Acceptor : pro/vlprojects/batch
 public abstract interface class pro/vlprojects/batcher/buffer/Buffer : pro/vlprojects/batcher/Lifecycle {
 	public abstract fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public abstract fun flush ()Ljava/util/List;
-	public abstract fun offer (Ljava/util/Collection;)Z
+	public fun offer (Ljava/util/Collection;)Z
+	public abstract fun offer (Ljava/util/Collection;Ljava/time/Duration;)Z
 	public abstract fun pull (Z)Ljava/util/List;
 }
 
@@ -68,7 +69,7 @@ public final class pro/vlprojects/batcher/buffer/InMemoryBuffer : pro/vlprojects
 	public fun acknowledge (Lpro/vlprojects/batcher/Batch;)V
 	public fun flush ()Ljava/util/List;
 	public final fun getBatchSize ()I
-	public fun offer (Ljava/util/Collection;)Z
+	public fun offer (Ljava/util/Collection;Ljava/time/Duration;)Z
 	public fun pull (Z)Ljava/util/List;
 	public fun start ()V
 	public fun stop ()V
@@ -168,14 +169,14 @@ public abstract interface class pro/vlprojects/batcher/fallback/Fallback {
 }
 
 public final class pro/vlprojects/batcher/handle/AsyncBatchHandler : pro/vlprojects/batcher/dispatch/BatchHandler {
-	public fun <init> (Lpro/vlprojects/batcher/handle/RecoveringBatchHandler;ILjava/util/concurrent/ThreadFactory;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/handle/RecoveringBatchHandler;ILjava/time/Duration;Ljava/util/concurrent/ThreadFactory;Ljava/util/List;)V
 	public fun handle (Lpro/vlprojects/batcher/Batch;)V
 	public fun start ()V
 	public fun stop ()V
 }
 
 public final class pro/vlprojects/batcher/handle/BatchHandlerExtensionsKt {
-	public static final fun async (Lpro/vlprojects/batcher/handle/RecoveringBatchHandler;ILjava/util/concurrent/ThreadFactory;Ljava/util/List;)Lpro/vlprojects/batcher/handle/AsyncBatchHandler;
+	public static final fun async (Lpro/vlprojects/batcher/handle/RecoveringBatchHandler;ILjava/time/Duration;Ljava/util/concurrent/ThreadFactory;Ljava/util/List;)Lpro/vlprojects/batcher/handle/AsyncBatchHandler;
 	public static final fun recovering (Lpro/vlprojects/batcher/dispatch/BatchHandler;Ljava/util/List;)Lpro/vlprojects/batcher/handle/RecoveringBatchHandler;
 }
 
