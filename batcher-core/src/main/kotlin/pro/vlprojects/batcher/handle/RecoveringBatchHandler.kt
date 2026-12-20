@@ -1,0 +1,52 @@
+package pro.vlprojects.batcher.handle
+
+import org.slf4j.LoggerFactory
+import pro.vlprojects.batcher.Batch
+import pro.vlprojects.batcher.Record
+import pro.vlprojects.batcher.dispatch.BatchHandler
+import pro.vlprojects.batcher.handle.recovery.RecoveryPolicy
+
+// Records no policy recovers fail the batch: the dispatcher dispatches it again later.
+public class RecoveringBatchHandler<R : Record<*>>(
+    private val delegate: BatchHandler<R>,
+    private val policies: List<RecoveryPolicy<R>>,
+) : BatchHandler<R> {
+
+    private val logger = LoggerFactory.getLogger(javaClass)
+
+    override fun start(): Unit = delegate.start()
+
+    override fun stop(): Unit = delegate.stop()
+
+    override fun handle(batch: Batch<R>) {
+        val failure = delegate
+            .runCatching { handle(batch) }
+            .onFailure(Throwable::restoreInterruption)
+            .exceptionOrNull()
+            ?: return
+
+        var remaining = batch
+
+        for (policy in policies) {
+            remaining = recoverWith(policy, remaining, failure)
+
+            if (remaining.isEmpty()) {
+                return
+            }
+        }
+
+        throw failure
+    }
+
+    // A failed policy leaves the whole batch to the next one.
+    private fun recoverWith(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = policy
+        .runCatching { recover(batch, failure, delegate) }
+        .onFailure(Throwable::restoreInterruption)
+        .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }
+        .getOrDefault(batch)
+
+    private fun logPolicyFailure(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = logger
+        .atWarn()
+        .setCause(failure)
+        .log { "Recovery policy failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
+}

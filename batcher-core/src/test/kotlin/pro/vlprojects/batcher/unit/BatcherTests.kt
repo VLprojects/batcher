@@ -13,26 +13,25 @@ class BatcherTests {
 
     private val buffer = RecordingEventsBuffer()
 
-    private val listener = RecordingEventsListener(buffer.events)
+    private val handler = RecordingEventsHandler(buffer.events)
 
     private val batcher = Batcher(
-        buffer = buffer,
         acceptor = Acceptor(buffer, emptyList()),
+        buffer = buffer,
         dispatcher = Dispatcher(
             buffer,
             listOf(FixedEvictionPolicy(required = false)),
-            listOf(listener),
+            listOf(handler),
             scheduler = null,
         ),
-        listeners = listOf(listener),
     )
 
     @Test
-    fun `the batcher starts the buffer and the listeners before it accepts records`() {
+    fun `the batcher starts the buffer and the handlers before it accepts records`() {
         batcher.start()
         batcher.process(TestRecord("first"))
 
-        assertEquals(listOf("buffer start", "listener start", "offer"), buffer.events)
+        assertEquals(listOf("buffer start", "handler start", "offer"), buffer.events)
     }
 
     @Test
@@ -41,22 +40,22 @@ class BatcherTests {
     }
 
     @Test
-    fun `stopping hands what is left to the listeners before it stops them and the buffer`() {
+    fun `stopping hands what is left to the handlers before it stops them and the buffer`() {
         batcher.start()
         batcher.process(TestRecord("first"))
 
         batcher.stop()
 
-        assertEquals(listOf(listOf(TestRecord("first"))), listener.handled.map(Batch<TestRecord>::records))
+        assertEquals(listOf(listOf(TestRecord("first"))), handler.handled.map(Batch<TestRecord>::records))
         assertEquals(
             listOf(
                 "buffer start",
-                "listener start",
+                "handler start",
                 "offer",
                 "flush",
                 "handle",
                 "acknowledge",
-                "listener stop",
+                "handler stop",
                 "buffer stop",
             ),
             buffer.events,

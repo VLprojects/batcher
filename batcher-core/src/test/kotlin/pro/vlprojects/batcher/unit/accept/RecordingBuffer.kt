@@ -1,12 +1,12 @@
 package pro.vlprojects.batcher.unit.accept
 
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.buffer.RecordBuffer
+import pro.vlprojects.batcher.buffer.Buffer
 import pro.vlprojects.batcher.unit.TestRecord
 
 class RecordingBuffer(
     private val capacity: Int = Int.MAX_VALUE,
-) : RecordBuffer<TestRecord> {
+) : Buffer<TestRecord> {
 
     val added = mutableListOf<TestRecord>()
 

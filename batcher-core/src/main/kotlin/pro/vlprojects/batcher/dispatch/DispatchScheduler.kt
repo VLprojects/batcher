@@ -1,7 +1,7 @@
 package pro.vlprojects.batcher.dispatch
 
 import org.slf4j.LoggerFactory
-import pro.vlprojects.batcher.LifecycleStatus
+import pro.vlprojects.batcher.Lifecycle.Status
 import java.time.Duration
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
@@ -14,21 +14,21 @@ public class DispatchScheduler(
     threadFactory: ThreadFactory,
 ) {
 
-    private val logger = LoggerFactory.getLogger(DispatchScheduler::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     private val executor = Executors.newSingleThreadScheduledExecutor(threadFactory)
 
     // Start and stop come from different threads: the lifecycle starts on one and shuts down on another.
     private val lock = ReentrantLock()
 
-    private var status = LifecycleStatus.PENDING
+    private var status = Status.PENDING
 
     init {
         require(interval.isPositive) { "Interval must be positive, [interval: $interval]" }
     }
 
     public fun start(dispatch: () -> Unit): Unit = lock.withLock {
-        status = status.transit(to = LifecycleStatus.PROCESSING)
+        status = status.transit(to = Status.PROCESSING)
         val task = Runnable { dispatchOnSchedule(dispatch) }
         val delay = interval.toNanos()
         executor.scheduleWithFixedDelay(task, delay, delay, TimeUnit.NANOSECONDS)
@@ -36,7 +36,7 @@ public class DispatchScheduler(
 
     // Waits for the dispatch in progress, which never takes this lock.
     public fun stop(): Unit = lock.withLock {
-        status = status.transit(to = LifecycleStatus.STOPPED)
+        status = status.transit(to = Status.STOPPED)
         executor.close()
     }
 

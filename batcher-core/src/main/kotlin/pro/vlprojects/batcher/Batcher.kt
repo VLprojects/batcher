@@ -1,30 +1,25 @@
 package pro.vlprojects.batcher
 
 import pro.vlprojects.batcher.accept.Acceptor
-import pro.vlprojects.batcher.buffer.RecordBuffer
-import pro.vlprojects.batcher.dispatch.BatchListener
+import pro.vlprojects.batcher.buffer.Buffer
 import pro.vlprojects.batcher.dispatch.Dispatcher
 
-// The acceptor and the dispatcher share this buffer, and the dispatcher hands batches to these listeners.
+// The acceptor and the dispatcher share this buffer, so neither of them owns its lifecycle.
 public class Batcher<R : Record<*>>(
-    private val buffer: RecordBuffer<R>,
     private val acceptor: Acceptor<R>,
+    private val buffer: Buffer<R>,
     private val dispatcher: Dispatcher<R>,
-    private val listeners: List<BatchListener<R>>,
-) {
+) : Lifecycle {
 
-    public fun start() {
+    override fun start() {
         buffer.start()
-        listeners.forEach(BatchListener<R>::start)
         dispatcher.start()
         acceptor.start()
     }
 
-    // Listeners stop after the dispatcher has handed them what was left in the buffer.
-    public fun stop() {
+    override fun stop() {
         acceptor.stop()
         dispatcher.stop()
-        listeners.forEach(BatchListener<R>::stop)
         buffer.stop()
     }
 

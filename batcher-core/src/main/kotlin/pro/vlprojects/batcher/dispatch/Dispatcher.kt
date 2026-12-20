@@ -2,40 +2,44 @@ package pro.vlprojects.batcher.dispatch
 
 import org.slf4j.LoggerFactory
 import pro.vlprojects.batcher.Batch
-import pro.vlprojects.batcher.LifecycleStatus
+import pro.vlprojects.batcher.Lifecycle
+import pro.vlprojects.batcher.Lifecycle.Status
 import pro.vlprojects.batcher.Record
-import pro.vlprojects.batcher.buffer.RecordBuffer
+import pro.vlprojects.batcher.buffer.Buffer
 import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 public class Dispatcher<R : Record<*>>(
-    private val buffer: RecordBuffer<R>,
+    private val buffer: Buffer<R>,
     private val policies: List<EvictionPolicy>,
-    private val listeners: List<BatchListener<R>>,
+    private val handlers: List<BatchHandler<R>>,
     // Null when the caller schedules the dispatch itself.
     private val scheduler: DispatchScheduler?,
-) {
+) : Lifecycle {
 
-    private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     // One dispatch at a time: a scheduled one must not race the flush in stop for the same records.
     private val lock = ReentrantLock()
 
-    private var status = LifecycleStatus.PENDING
+    private var status = Status.PENDING
 
-    public fun start() {
-        lock.withLock { status = status.transit(to = LifecycleStatus.PROCESSING) }
+    // Handlers start before the first dispatch and stop after the flush has handed them what was left.
+    override fun start() {
+        handlers.forEach(Lifecycle::start)
+        lock.withLock { status = status.transit(to = Status.PROCESSING) }
         scheduler?.start(::dispatch)
     }
 
     // The scheduler stops outside the lock: it waits for the dispatch in progress, which holds the lock.
-    public fun stop() {
+    override fun stop() {
         scheduler?.stop()
         lock.withLock {
-            status = status.transit(to = LifecycleStatus.STOPPED)
+            status = status.transit(to = Status.STOPPED)
             buffer.flush().forEach(::broadcast)
         }
+        handlers.forEach(Lifecycle::stop)
     }
 
     // A schedule may still call this before start or after stop: there is nothing to do then.
@@ -53,20 +57,20 @@ public class Dispatcher<R : Record<*>>(
     }
 
     private fun broadcast(batch: Batch<R>) {
-        val handled = listeners.all { listener -> deliver(listener, batch) }
+        val handled = handlers.all { handler -> deliver(handler, batch) }
 
         if (handled) {
             buffer.acknowledge(batch)
         }
     }
 
-    private fun deliver(listener: BatchListener<R>, batch: Batch<R>) = listener
+    private fun deliver(handler: BatchHandler<R>, batch: Batch<R>) = handler
         .runCatching { handle(batch) }
-        .onFailure { failure -> logFailure(listener, batch, failure) }
+        .onFailure { failure -> logFailure(handler, batch, failure) }
         .isSuccess
 
-    private fun logFailure(listener: BatchListener<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logFailure(handler: BatchHandler<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
-        .log { "Batch dispatch failed, [listener: $listener, batch: $batch]" }
+        .log { "Batch dispatch failed, [handler: $handler, batch: $batch]" }
 }

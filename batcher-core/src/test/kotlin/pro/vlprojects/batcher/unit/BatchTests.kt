@@ -3,8 +3,8 @@ package pro.vlprojects.batcher.unit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.Batch
 import java.util.UUID
 
@@ -15,8 +15,11 @@ class BatchTests {
     private val records = listOf(TestRecord("first"), TestRecord("second"))
 
     @Test
-    fun `a batch holds at least one record`() {
-        assertThrows<IllegalArgumentException> { Batch.of(emptyList<TestRecord>()) }
+    fun `an empty batch keeps the id it is given`() {
+        val batch = Batch.empty(id)
+
+        assertTrue(batch.isEmpty())
+        assertEquals(id, batch.id)
     }
 
     @Test
@@ -27,6 +30,22 @@ class BatchTests {
     @Test
     fun `a restored batch keeps the id it is given`() {
         assertEquals(id, Batch.of(records, id).id)
+    }
+
+    @Test
+    fun `a chunked batch splits its records into parts of the given size`() {
+        val third = TestRecord("third")
+
+        val parts = Batch.of(records + third, id).chunked(2)
+
+        assertEquals(listOf(records, listOf(third)), parts.map(Batch<TestRecord>::records))
+    }
+
+    @Test
+    fun `every part of a chunked batch keeps its id`() {
+        val parts = Batch.of(records, id).chunked(1)
+
+        assertEquals(listOf(id, id), parts.map(Batch<TestRecord>::id))
     }
 
     @Test
