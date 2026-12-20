@@ -25,26 +25,17 @@ public class RecoveringBatchHandler<R : Record<*>>(
             .exceptionOrNull()
             ?: return
 
-        val unrecovered = applyPolicies(batch, failure, policies)
+        var remaining = batch
 
-        if (unrecovered != null) {
-            throw failure
+        for (policy in policies) {
+            remaining = recoverWith(policy, remaining, failure) ?: return
         }
+
+        throw failure
     }
 
-    // Each policy gets what the one before it left: null once nothing is left.
-    private tailrec fun applyPolicies(
-        batch: Batch<R>,
-        failure: Throwable,
-        policies: List<RecoveryPolicy<R>>,
-    ): Batch<R>? {
-        val policy = policies.firstOrNull() ?: return batch
-        val unrecovered = applyPolicy(policy, batch, failure) ?: return null
-
-        return applyPolicies(unrecovered, failure, policies.drop(1))
-    }
-
-    private fun applyPolicy(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = policy
+    // A failed policy leaves the whole batch to the next one.
+    private fun recoverWith(policy: RecoveryPolicy<R>, batch: Batch<R>, failure: Throwable) = policy
         .runCatching { recover(batch, failure, delegate) }
         .onFailure(Throwable::restoreInterruption)
         .onFailure { policyFailure -> logPolicyFailure(policy, batch, policyFailure) }

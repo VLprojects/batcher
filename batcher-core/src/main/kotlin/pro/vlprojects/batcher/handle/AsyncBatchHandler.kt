@@ -25,8 +25,8 @@ public class AsyncBatchHandler<R : Record<*>>(
 
     private val executor = Executors.newSingleThreadExecutor(threadFactory)
 
-    // The executor queue has no bound of its own: a permit per batch queued or in progress keeps it to the capacity.
-    private val permits = Semaphore(capacity)
+    // The executor queue has no bound of its own: a slot per batch queued or in progress keeps it to the capacity.
+    private val freeSlots = Semaphore(capacity)
 
     // Start and stop come from the lifecycle thread, handle from the dispatcher.
     private val lock = ReentrantLock()
@@ -53,8 +53,8 @@ public class AsyncBatchHandler<R : Record<*>>(
         checkHandlerIsProcessing()
 
         when {
-            permits.tryAcquire() -> executor.execute { handleAsynchronously(batch) }
-            else -> deflect(batch)
+            freeSlots.tryAcquire() -> executor.execute { handleAndFreeSlot(batch) }
+            else -> deflectOverflow(batch)
         }
     }
 
@@ -62,8 +62,8 @@ public class AsyncBatchHandler<R : Record<*>>(
         "Async batch handler is not processing, [status: $status]"
     }
 
-    private fun deflect(batch: Batch<R>) {
-        val deflected = policies.any { policy -> deflect(policy, batch) }
+    private fun deflectOverflow(batch: Batch<R>) {
+        val deflected = policies.any { policy -> isDeflectedBy(policy, batch) }
 
         if (deflected) {
             return
@@ -72,7 +72,7 @@ public class AsyncBatchHandler<R : Record<*>>(
         throw RejectedExecutionException("Batch queue is full, [batch: $batch, capacity: $capacity]")
     }
 
-    private fun deflect(policy: BackPressure<R>, batch: Batch<R>) = policy
+    private fun isDeflectedBy(policy: BackPressure<R>, batch: Batch<R>) = policy
         .runCatching { deflect(batch.records) }
         .onFailure(Throwable::restoreInterruption)
         .onFailure { failure -> logPolicyFailure(policy, batch, failure) }
@@ -83,18 +83,18 @@ public class AsyncBatchHandler<R : Record<*>>(
         .setCause(failure)
         .log { "Back pressure failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
 
-    private fun handleAsynchronously(batch: Batch<R>) {
+    private fun handleAndFreeSlot(batch: Batch<R>) {
         try {
             delegate
                 .runCatching { handle(batch) }
                 .onFailure(Throwable::restoreInterruption)
-                .onFailure { failure -> logFailure(batch, failure) }
+                .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
         } finally {
-            permits.release()
+            freeSlots.release()
         }
     }
 
-    private fun logFailure(batch: Batch<R>, failure: Throwable) = logger
+    private fun logUnrecoveredBatch(batch: Batch<R>, failure: Throwable) = logger
         .atError()
         .setCause(failure)
         .log { "Queued batch is lost, no recovery policy recovered it, [batch: $batch]" }

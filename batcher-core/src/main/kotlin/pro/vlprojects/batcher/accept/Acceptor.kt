@@ -36,19 +36,19 @@ public class Acceptor<R : Record<*>>(
         val offered = buffer.offer(records)
 
         if (!offered) {
-            deflect(records)
+            deflectOverflow(records)
         }
     }
 
-    private fun deflect(records: Collection<R>) {
-        val deflected = policies.any { policy -> deflect(policy, records) }
+    private fun deflectOverflow(records: Collection<R>) {
+        val deflected = policies.any { policy -> isDeflectedBy(policy, records) }
 
         if (!deflected) {
             throw AcceptanceFailedException(records.size)
         }
     }
 
-    private fun deflect(policy: BackPressure<R>, records: Collection<R>) = policy
+    private fun isDeflectedBy(policy: BackPressure<R>, records: Collection<R>) = policy
         .runCatching { deflect(records) }
         .onFailure { failure -> logFailure(policy, records, failure) }
         .isSuccess
