@@ -12,7 +12,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
     private val sizes: List<Int>,
 ) : RecoveryPolicy<R> {
 
-    private val logger = LoggerFactory.getLogger(SplittingRecoveryPolicy::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     init {
         require(sizes.isNotEmpty()) { "Part sizes must not be empty" }

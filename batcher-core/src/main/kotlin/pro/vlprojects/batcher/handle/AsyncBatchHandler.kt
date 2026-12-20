@@ -21,7 +21,7 @@ public class AsyncBatchHandler<R : Record<*>>(
     private val policies: List<OverflowPolicy<R>>,
 ) : BatchHandler<R> {
 
-    private val logger = LoggerFactory.getLogger(AsyncBatchHandler::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     private val executor = Executors.newSingleThreadExecutor(threadFactory)
 

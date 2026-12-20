@@ -10,7 +10,7 @@ public class FallbackRecoveryPolicy<R : Record<*>>(
     private val fallback: RecordFallback<R>,
 ) : RecoveryPolicy<R> {
 
-    private val logger = LoggerFactory.getLogger(FallbackRecoveryPolicy::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> {
         fallback.handle(batch.records)

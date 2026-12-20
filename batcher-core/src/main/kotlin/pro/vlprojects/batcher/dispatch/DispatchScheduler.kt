@@ -14,7 +14,7 @@ public class DispatchScheduler(
     threadFactory: ThreadFactory,
 ) {
 
-    private val logger = LoggerFactory.getLogger(DispatchScheduler::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     private val executor = Executors.newSingleThreadScheduledExecutor(threadFactory)
 

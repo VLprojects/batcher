@@ -10,7 +10,7 @@ public class FallbackOverflowPolicy<R : Record<*>>(
     private val fallback: RecordFallback<R>,
 ) : OverflowPolicy<R> {
 
-    private val logger = LoggerFactory.getLogger(FallbackOverflowPolicy::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun divert(batch: Batch<R>, delegate: BatchHandler<R>) {
         fallback.handle(batch.records)

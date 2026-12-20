@@ -10,7 +10,7 @@ public class DiscardOverflowPolicy<R : Record<*>>(
     private val level: Level,
 ) : OverflowPolicy<R> {
 
-    private val logger = LoggerFactory.getLogger(DiscardOverflowPolicy::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun divert(batch: Batch<R>, delegate: BatchHandler<R>) {
         logger.atLevel(level).log { "Batch queue is full, the batch is discarded, [batch: $batch]" }

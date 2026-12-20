@@ -18,7 +18,7 @@ public class Dispatcher<R : Record<*>>(
     private val scheduler: DispatchScheduler?,
 ) : Lifecycle {
 
-    private val logger = LoggerFactory.getLogger(Dispatcher::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     // One dispatch at a time: a scheduled one must not race the flush in stop for the same records.
     private val lock = ReentrantLock()

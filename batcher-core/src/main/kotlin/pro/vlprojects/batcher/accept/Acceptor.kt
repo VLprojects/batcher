@@ -15,7 +15,7 @@ public class Acceptor<R : Record<*>>(
     private val backPressures: List<AcceptBackPressure<R>>,
 ) : Lifecycle {
 
-    private val logger = LoggerFactory.getLogger(Acceptor::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     // Accepts hold the read lock: stop waits for those in progress, so no record reaches the buffer after it.
     private val lock = ReentrantReadWriteLock()

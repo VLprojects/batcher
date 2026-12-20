@@ -5,7 +5,7 @@ import pro.vlprojects.batcher.Record
 
 public data object DiscardBackPressure : AcceptBackPressure<Record<*>> {
 
-    private val logger = LoggerFactory.getLogger(DiscardBackPressure::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun handle(records: Collection<Record<*>>) {
         logger.atWarn().log { "Records are discarded, [records: ${records.size}]" }

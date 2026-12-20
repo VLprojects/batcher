@@ -10,7 +10,7 @@ public class DiscardRecoveryPolicy<R : Record<*>>(
     private val level: Level,
 ) : RecoveryPolicy<R> {
 
-    private val logger = LoggerFactory.getLogger(DiscardRecoveryPolicy::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): List<R> {
         logger

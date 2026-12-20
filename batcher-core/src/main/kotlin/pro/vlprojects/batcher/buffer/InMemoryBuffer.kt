@@ -15,7 +15,7 @@ public class InMemoryBuffer<R : Record<*>>(
     private val policies: List<AdmissionPolicy<R>>,
 ) : Buffer<R> {
 
-    private val logger = LoggerFactory.getLogger(InMemoryBuffer::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     private val lock = ReentrantLock()
 

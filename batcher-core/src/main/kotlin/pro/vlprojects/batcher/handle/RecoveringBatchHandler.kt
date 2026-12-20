@@ -12,7 +12,7 @@ public class RecoveringBatchHandler<R : Record<*>>(
     private val policies: List<RecoveryPolicy<R>>,
 ) : BatchHandler<R> {
 
-    private val logger = LoggerFactory.getLogger(RecoveringBatchHandler::class.java)
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     override fun start(): Unit = delegate.start()
 
