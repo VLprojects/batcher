@@ -30,6 +30,22 @@ class BatchTests {
     }
 
     @Test
+    fun `a chunked batch splits its records into parts of the given size`() {
+        val third = TestRecord("third")
+
+        val parts = Batch.of(records + third, id).chunked(2)
+
+        assertEquals(listOf(records, listOf(third)), parts.map(Batch<TestRecord>::records))
+    }
+
+    @Test
+    fun `every part of a chunked batch keeps its id`() {
+        val parts = Batch.of(records, id).chunked(1)
+
+        assertEquals(listOf(id, id), parts.map(Batch<TestRecord>::id))
+    }
+
+    @Test
     fun `batches with one id and the same records are equal`() {
         val first = Batch.of(records, id)
         val second = Batch.of(records, id)

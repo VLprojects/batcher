@@ -1,5 +1,6 @@
 public final class pro/vlprojects/batcher/Batch {
 	public static final field Factory Lpro/vlprojects/batcher/Batch$Factory;
+	public final fun chunked (I)Ljava/util/List;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/util/UUID;
 	public final fun getRecords ()Ljava/util/List;

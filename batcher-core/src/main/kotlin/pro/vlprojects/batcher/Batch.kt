@@ -15,6 +15,11 @@ public class Batch<out R : Record<*>> private constructor(
         require(records.isNotEmpty()) { "Batch must hold at least one record, [id: $id]" }
     }
 
+    // Parts keep the id: the logs tie them to this batch, and nothing deduplicates by it.
+    public fun chunked(size: Int): List<Batch<R>> = records
+        .chunked(size)
+        .map { part -> Batch(id, part) }
+
     override fun equals(other: Any?): Boolean = other is Batch<*> && id == other.id && records == other.records
 
     override fun hashCode(): Int = id.hashCode()

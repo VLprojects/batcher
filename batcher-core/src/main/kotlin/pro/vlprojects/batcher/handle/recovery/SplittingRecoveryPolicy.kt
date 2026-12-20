@@ -7,7 +7,6 @@ import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.restoreInterruption
 
 // One bad record fails a whole insert, and the handler does not say which: each split retries the failures smaller.
-// Parts keep the id of the failed batch: the logs tie them together, and nothing deduplicates by it.
 public class SplittingRecoveryPolicy<R : Record<*>>(
     private val splits: List<Int>,
 ) : RecoveryPolicy<R> {
@@ -36,7 +35,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         for (size in splits) {
             failedParts = failedParts
-                .flatMap { part -> split(part, size) }
+                .flatMap { part -> part.chunked(size) }
                 .mapNotNull { part -> retry(part, handler) }
         }
 
@@ -52,10 +51,6 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
             }
         }
     }
-
-    private fun split(batch: Batch<R>, size: Int) = batch.records
-        .chunked(size)
-        .map { records -> Batch.of(records, id = batch.id) }
 
     // Returns the part when it fails again; once the thread is interrupted, without a try.
     private fun retry(part: Batch<R>, handler: BatchHandler<R>): Batch<R>? {
