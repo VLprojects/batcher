@@ -5,8 +5,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import pro.vlprojects.batcher.accept.AcceptanceFailedException
 import pro.vlprojects.batcher.accept.Acceptor
-import pro.vlprojects.batcher.accept.backpressure.AcceptBackPressure
+import pro.vlprojects.batcher.overload.BackPressure
 import pro.vlprojects.batcher.unit.TestRecord
+import pro.vlprojects.batcher.unit.overload.RecordingBackPressure
 
 class AcceptorTests {
 
@@ -24,7 +25,7 @@ class AcceptorTests {
         acceptor.accept(records)
 
         assertEquals(records, buffer.added)
-        assertEquals(emptyList<Any>(), backPressure.handled)
+        assertEquals(emptyList<Any>(), backPressure.deflected)
     }
 
     @Test
@@ -36,7 +37,7 @@ class AcceptorTests {
         acceptor.accept(records)
 
         assertEquals(listOf(TestRecord("first")), buffer.added)
-        assertEquals(listOf(records), backPressure.handled)
+        assertEquals(listOf(records), backPressure.deflected)
     }
 
     @Test
@@ -57,8 +58,8 @@ class AcceptorTests {
 
         acceptor.accept(overflow)
 
-        assertEquals(listOf(overflow), failed.handled)
-        assertEquals(listOf(overflow), backPressure.handled)
+        assertEquals(listOf(overflow), failed.deflected)
+        assertEquals(listOf(overflow), backPressure.deflected)
     }
 
     @Test
@@ -92,7 +93,7 @@ class AcceptorTests {
 
         assertThrows<IllegalStateException> { acceptor.accept(TestRecord("late")) }
         assertEquals(emptyList<Any>(), buffer.added)
-        assertEquals(emptyList<Any>(), backPressure.handled)
+        assertEquals(emptyList<Any>(), backPressure.deflected)
     }
 
     @Test
@@ -112,6 +113,6 @@ class AcceptorTests {
         assertEquals(0, buffer.stops)
     }
 
-    private fun startAcceptor(backPressures: List<AcceptBackPressure<TestRecord>>) = Acceptor(buffer, backPressures)
+    private fun startAcceptor(backPressures: List<BackPressure<TestRecord>>) = Acceptor(buffer, backPressures)
         .apply { start() }
 }

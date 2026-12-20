@@ -1,11 +1,12 @@
-package pro.vlprojects.batcher.unit.accept
+package pro.vlprojects.batcher.unit.overload
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
-import pro.vlprojects.batcher.accept.backpressure.DiscardBackPressure
-import pro.vlprojects.batcher.accept.backpressure.FallbackBackPressure
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.fallback.Fallback
+import pro.vlprojects.batcher.overload.DiscardBackPressure
+import pro.vlprojects.batcher.overload.FallbackBackPressure
 import pro.vlprojects.batcher.unit.TestRecord
 
 class BackPressureTests {
@@ -20,13 +21,13 @@ class BackPressureTests {
         }
         val records = listOf(TestRecord("turned away"))
 
-        FallbackBackPressure(fallback).handle(records)
+        FallbackBackPressure(fallback).deflect(records)
 
         assertEquals(listOf(records), handled)
     }
 
     @Test
     fun `the discard back pressure drops the records without a throw`() {
-        assertDoesNotThrow { DiscardBackPressure.handle(listOf(TestRecord("dropped"))) }
+        assertDoesNotThrow { DiscardBackPressure(Level.WARN).deflect(listOf(TestRecord("dropped"))) }
     }
 }

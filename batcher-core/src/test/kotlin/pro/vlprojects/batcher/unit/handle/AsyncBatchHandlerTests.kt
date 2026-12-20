@@ -9,11 +9,10 @@ import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.AsyncBatchHandler
 import pro.vlprojects.batcher.handle.async
-import pro.vlprojects.batcher.handle.overflow.DiscardOverflowPolicy
-import pro.vlprojects.batcher.handle.overflow.FallbackOverflowPolicy
-import pro.vlprojects.batcher.handle.overflow.OverflowPolicy
-import pro.vlprojects.batcher.handle.overflow.SynchronousOverflowPolicy
 import pro.vlprojects.batcher.handle.recovering
+import pro.vlprojects.batcher.overload.BackPressure
+import pro.vlprojects.batcher.overload.DiscardBackPressure
+import pro.vlprojects.batcher.overload.FallbackBackPressure
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
 import java.util.concurrent.CountDownLatch
@@ -71,19 +70,9 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
-    fun `a full queue handles the batch on the caller thread by default`() {
-        val delegate = ScriptedHandler { awaitReleaseOnHandlerThread() }
-        val handler = fillQueue(delegate, listOf(SynchronousOverflowPolicy()))
-
-        handler.handle(batch)
-
-        assertEquals(Thread.currentThread().name, delegate.threads.last())
-    }
-
-    @Test
-    fun `a full queue hands the batch to the fallback under the fallback policy`() {
+    fun `a full queue deflects the batch to the fallback`() {
         val fallback = RecordingFallback()
-        val handler = fillQueue(ScriptedHandler { release.await() }, listOf(FallbackOverflowPolicy(fallback)))
+        val handler = fillQueue(ScriptedHandler { release.await() }, listOf(FallbackBackPressure(fallback)))
 
         handler.handle(batch)
 
@@ -91,17 +80,17 @@ class AsyncBatchHandlerTests {
     }
 
     @Test
-    fun `a failed overflow policy passes the batch to the next one`() {
+    fun `a failed back pressure passes the batch to the next one`() {
         val fallback = RecordingFallback(failure = IllegalStateException("Fallback is unavailable"))
-        val policies = listOf(FallbackOverflowPolicy(fallback), DiscardOverflowPolicy(Level.WARN))
-        val handler = fillQueue(ScriptedHandler { release.await() }, policies)
+        val backPressures = listOf(FallbackBackPressure(fallback), DiscardBackPressure(Level.WARN))
+        val handler = fillQueue(ScriptedHandler { release.await() }, backPressures)
 
         assertDoesNotThrow { handler.handle(batch) }
         assertEquals(listOf(batch.records), fallback.handled)
     }
 
     @Test
-    fun `a full queue rejects the batch when no overflow policy takes it`() {
+    fun `a full queue rejects the batch when no back pressure deflects it`() {
         val handler = fillQueue(ScriptedHandler { release.await() }, emptyList())
 
         assertThrows<RejectedExecutionException> { handler.handle(batch) }
@@ -135,16 +124,10 @@ class AsyncBatchHandlerTests {
         assertThrows<IllegalArgumentException> { createHandler(ScriptedHandler(), capacity = 0) }
     }
 
-    private fun awaitReleaseOnHandlerThread() {
-        if (Thread.currentThread().name == "test-handle") {
-            release.await()
-        }
-    }
-
     private fun fillQueue(
         delegate: ScriptedHandler,
-        policies: List<OverflowPolicy<TestRecord>>,
-    ) = startHandler(delegate, capacity = 1, policies = policies).apply {
+        backPressures: List<BackPressure<TestRecord>>,
+    ) = startHandler(delegate, capacity = 1, backPressures = backPressures).apply {
         handle(batch)
         awaitUntil { delegate.attempted.isNotEmpty() }
     }
@@ -152,15 +135,15 @@ class AsyncBatchHandlerTests {
     private fun startHandler(
         delegate: ScriptedHandler,
         capacity: Int = 10,
-        policies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
-    ) = createHandler(delegate, capacity, policies).apply { start() }
+        backPressures: List<BackPressure<TestRecord>> = emptyList(),
+    ) = createHandler(delegate, capacity, backPressures).apply { start() }
 
     private fun createHandler(
         delegate: ScriptedHandler,
         capacity: Int = 10,
-        policies: List<OverflowPolicy<TestRecord>> = listOf(SynchronousOverflowPolicy()),
+        backPressures: List<BackPressure<TestRecord>> = emptyList(),
     ) = delegate
         .recovering(emptyList())
-        .async(capacity, testThreadFactory(), policies)
+        .async(capacity, testThreadFactory(), backPressures)
         .also(handlers::add)
 }

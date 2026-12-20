@@ -5,7 +5,7 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Lifecycle.Status.*
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
-import pro.vlprojects.batcher.handle.overflow.OverflowPolicy
+import pro.vlprojects.batcher.overload.BackPressure
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Semaphore
@@ -18,7 +18,7 @@ public class AsyncBatchHandler<R : Record<*>>(
     private val delegate: RecoveringBatchHandler<R>,
     private val capacity: Int,
     threadFactory: ThreadFactory,
-    private val policies: List<OverflowPolicy<R>>,
+    private val backPressures: List<BackPressure<R>>,
 ) : BatchHandler<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -54,7 +54,7 @@ public class AsyncBatchHandler<R : Record<*>>(
 
         when {
             permits.tryAcquire() -> executor.execute { handleAsynchronously(batch) }
-            else -> applyOverflowPolicies(batch)
+            else -> deflect(batch)
         }
     }
 
@@ -62,25 +62,26 @@ public class AsyncBatchHandler<R : Record<*>>(
         "Async batch handler is not processing, [status: $status]"
     }
 
-    private fun applyOverflowPolicies(batch: Batch<R>) {
-        val diverted = policies.any { policy -> divert(policy, batch) }
+    private fun deflect(batch: Batch<R>) {
+        val deflected = backPressures.any { backPressure -> deflect(backPressure, batch) }
 
-        if (diverted) {
+        if (deflected) {
             return
         }
 
         throw RejectedExecutionException("Batch queue is full, [batch: $batch, capacity: $capacity]")
     }
 
-    private fun divert(policy: OverflowPolicy<R>, batch: Batch<R>) = policy
-        .runCatching { divert(batch, delegate) }
-        .onFailure { failure -> logPolicyFailure(policy, batch, failure) }
+    private fun deflect(backPressure: BackPressure<R>, batch: Batch<R>) = backPressure
+        .runCatching { deflect(batch.records) }
+        .onFailure(Throwable::restoreInterruption)
+        .onFailure { failure -> logBackPressureFailure(backPressure, batch, failure) }
         .isSuccess
 
-    private fun logPolicyFailure(policy: OverflowPolicy<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logBackPressureFailure(backPressure: BackPressure<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
-        .log { "Overflow policy failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
+        .log { "Back pressure failed, [backPressure: ${backPressure::class.simpleName}, batch: $batch]" }
 
     private fun handleAsynchronously(batch: Batch<R>) {
         try {
