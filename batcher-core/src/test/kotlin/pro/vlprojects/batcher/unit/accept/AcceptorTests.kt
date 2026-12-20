@@ -113,6 +113,6 @@ class AcceptorTests {
         assertEquals(0, buffer.stops)
     }
 
-    private fun startAcceptor(backPressures: List<BackPressure<TestRecord>>) = Acceptor(buffer, backPressures)
+    private fun startAcceptor(policies: List<BackPressure<TestRecord>>) = Acceptor(buffer, policies)
         .apply { start() }
 }

@@ -12,7 +12,7 @@ import kotlin.concurrent.write
 
 public class Acceptor<R : Record<*>>(
     private val buffer: Buffer<R>,
-    private val backPressures: List<BackPressure<R>>,
+    private val policies: List<BackPressure<R>>,
 ) : Lifecycle {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -41,20 +41,20 @@ public class Acceptor<R : Record<*>>(
     }
 
     private fun deflect(records: Collection<R>) {
-        val deflected = backPressures.any { backPressure -> deflect(backPressure, records) }
+        val deflected = policies.any { policy -> deflect(policy, records) }
 
         if (!deflected) {
             throw AcceptanceFailedException(records.size)
         }
     }
 
-    private fun deflect(backPressure: BackPressure<R>, records: Collection<R>) = backPressure
+    private fun deflect(policy: BackPressure<R>, records: Collection<R>) = policy
         .runCatching { deflect(records) }
-        .onFailure { failure -> logFailure(backPressure, records, failure) }
+        .onFailure { failure -> logFailure(policy, records, failure) }
         .isSuccess
 
-    private fun logFailure(backPressure: BackPressure<R>, records: Collection<R>, failure: Throwable) = logger
+    private fun logFailure(policy: BackPressure<R>, records: Collection<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
-        .log { "Back pressure failed, [backPressure: ${backPressure::class.simpleName}, records: ${records.size}]" }
+        .log { "Back pressure failed, [policy: ${policy::class.simpleName}, records: ${records.size}]" }
 }

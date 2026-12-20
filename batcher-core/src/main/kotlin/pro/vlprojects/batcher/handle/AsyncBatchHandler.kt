@@ -18,7 +18,7 @@ public class AsyncBatchHandler<R : Record<*>>(
     private val delegate: RecoveringBatchHandler<R>,
     private val capacity: Int,
     threadFactory: ThreadFactory,
-    private val backPressures: List<BackPressure<R>>,
+    private val policies: List<BackPressure<R>>,
 ) : BatchHandler<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -63,7 +63,7 @@ public class AsyncBatchHandler<R : Record<*>>(
     }
 
     private fun deflect(batch: Batch<R>) {
-        val deflected = backPressures.any { backPressure -> deflect(backPressure, batch) }
+        val deflected = policies.any { policy -> deflect(policy, batch) }
 
         if (deflected) {
             return
@@ -72,16 +72,16 @@ public class AsyncBatchHandler<R : Record<*>>(
         throw RejectedExecutionException("Batch queue is full, [batch: $batch, capacity: $capacity]")
     }
 
-    private fun deflect(backPressure: BackPressure<R>, batch: Batch<R>) = backPressure
+    private fun deflect(policy: BackPressure<R>, batch: Batch<R>) = policy
         .runCatching { deflect(batch.records) }
         .onFailure(Throwable::restoreInterruption)
-        .onFailure { failure -> logBackPressureFailure(backPressure, batch, failure) }
+        .onFailure { failure -> logPolicyFailure(policy, batch, failure) }
         .isSuccess
 
-    private fun logBackPressureFailure(backPressure: BackPressure<R>, batch: Batch<R>, failure: Throwable) = logger
+    private fun logPolicyFailure(policy: BackPressure<R>, batch: Batch<R>, failure: Throwable) = logger
         .atWarn()
         .setCause(failure)
-        .log { "Back pressure failed, [backPressure: ${backPressure::class.simpleName}, batch: $batch]" }
+        .log { "Back pressure failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
 
     private fun handleAsynchronously(batch: Batch<R>) {
         try {

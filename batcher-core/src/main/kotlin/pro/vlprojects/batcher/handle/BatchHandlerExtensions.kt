@@ -12,5 +12,5 @@ public fun <R : Record<*>> BatchHandler<R>.recovering(policies: List<RecoveryPol
 public fun <R : Record<*>> RecoveringBatchHandler<R>.async(
     capacity: Int,
     threadFactory: ThreadFactory,
-    backPressures: List<BackPressure<R>>,
-): AsyncBatchHandler<R> = AsyncBatchHandler(this, capacity, threadFactory, backPressures)
+    policies: List<BackPressure<R>>,
+): AsyncBatchHandler<R> = AsyncBatchHandler(this, capacity, threadFactory, policies)

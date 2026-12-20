@@ -82,8 +82,8 @@ class AsyncBatchHandlerTests {
     @Test
     fun `a failed back pressure passes the batch to the next one`() {
         val fallback = RecordingFallback(failure = IllegalStateException("Fallback is unavailable"))
-        val backPressures = listOf(FallbackBackPressure(fallback), DiscardBackPressure(Level.WARN))
-        val handler = fillQueue(ScriptedHandler { release.await() }, backPressures)
+        val policies = listOf(FallbackBackPressure(fallback), DiscardBackPressure(Level.WARN))
+        val handler = fillQueue(ScriptedHandler { release.await() }, policies)
 
         assertDoesNotThrow { handler.handle(batch) }
         assertEquals(listOf(batch.records), fallback.handled)
@@ -126,8 +126,8 @@ class AsyncBatchHandlerTests {
 
     private fun fillQueue(
         delegate: ScriptedHandler,
-        backPressures: List<BackPressure<TestRecord>>,
-    ) = startHandler(delegate, capacity = 1, backPressures = backPressures).apply {
+        policies: List<BackPressure<TestRecord>>,
+    ) = startHandler(delegate, capacity = 1, policies = policies).apply {
         handle(batch)
         awaitUntil { delegate.attempted.isNotEmpty() }
     }
@@ -135,15 +135,15 @@ class AsyncBatchHandlerTests {
     private fun startHandler(
         delegate: ScriptedHandler,
         capacity: Int = 10,
-        backPressures: List<BackPressure<TestRecord>> = emptyList(),
-    ) = createHandler(delegate, capacity, backPressures).apply { start() }
+        policies: List<BackPressure<TestRecord>> = emptyList(),
+    ) = createHandler(delegate, capacity, policies).apply { start() }
 
     private fun createHandler(
         delegate: ScriptedHandler,
         capacity: Int = 10,
-        backPressures: List<BackPressure<TestRecord>> = emptyList(),
+        policies: List<BackPressure<TestRecord>> = emptyList(),
     ) = delegate
         .recovering(emptyList())
-        .async(capacity, testThreadFactory(), backPressures)
+        .async(capacity, testThreadFactory(), policies)
         .also(handlers::add)
 }
