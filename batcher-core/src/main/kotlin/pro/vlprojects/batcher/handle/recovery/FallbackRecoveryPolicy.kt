@@ -9,7 +9,7 @@ import pro.vlprojects.batcher.fallback.Fallback
 
 public class FallbackRecoveryPolicy<R : Record<*>>(
     private val fallback: Fallback<R>,
-    override val level: Level,
+    private val loggingLevel: Level,
 ) : RecoveryPolicy<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -18,7 +18,7 @@ public class FallbackRecoveryPolicy<R : Record<*>>(
         fallback.handle(batch.records)
 
         logger
-            .atLevel(level)
+            .atLevel(loggingLevel)
             .setCause(failure)
             .log { "Batch is handed to the fallback, [batch: $batch]" }
 

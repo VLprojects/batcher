@@ -12,7 +12,7 @@ import java.util.UUID
 // Parts keep the id of the failed batch: the logs tie them together, and nothing deduplicates by it.
 public class SplittingRecoveryPolicy<R : Record<*>>(
     private val partSizes: List<Int>,
-    override val level: Level,
+    private val loggingLevel: Level,
 ) : RecoveryPolicy<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -32,7 +32,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
     private fun retryInDecreasingParts(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
         logger
-            .atLevel(level)
+            .atLevel(loggingLevel)
             .setCause(failure)
             .log { "Batch is not handled, retrying it in parts, [batch: $batch, partSizes: $partSizes]" }
 

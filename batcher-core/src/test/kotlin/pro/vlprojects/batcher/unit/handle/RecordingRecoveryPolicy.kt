@@ -1,6 +1,5 @@
 package pro.vlprojects.batcher.unit.handle
 
-import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.recovery.RecoveryPolicy
@@ -10,8 +9,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 class RecordingRecoveryPolicy(
     private val recovering: (Batch<TestRecord>) -> Batch<TestRecord>? = { null },
 ) : RecoveryPolicy<TestRecord> {
-
-    override val level = Level.WARN
 
     val recovered = CopyOnWriteArrayList<List<TestRecord>>()
 
