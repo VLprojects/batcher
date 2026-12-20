@@ -117,7 +117,7 @@ class RecoveringBatchHandlerTests {
             .recovering(policies)
             .handle(Batch.of(listOf(first, second, third)))
 
-        assertEquals(listOf(listOf(third), listOf(first)), delegate.handled)
+        assertEquals(listOf(listOf(first), listOf(third)), delegate.handled)
         assertEquals(listOf(listOf(second)), fallback.handled)
     }
 
