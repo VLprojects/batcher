@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.handle.recovery.SplittingRecoveryPolicy
 import pro.vlprojects.batcher.unit.TestRecord
@@ -116,8 +115,5 @@ class SplittingRecoveryPolicyTests {
         assertThrows<IllegalArgumentException> { createPolicy(1, 10) }
     }
 
-    private fun createPolicy(vararg retryBatchSizes: Int) = SplittingRecoveryPolicy<TestRecord>(
-        retryBatchSizes.toList(),
-        Level.WARN,
-    )
+    private fun createPolicy(vararg chunkSizes: Int) = SplittingRecoveryPolicy<TestRecord>(chunkSizes.toList())
 }

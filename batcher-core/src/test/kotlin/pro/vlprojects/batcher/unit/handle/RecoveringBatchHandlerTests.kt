@@ -109,7 +109,7 @@ class RecoveringBatchHandlerTests {
         val delegate = ScriptedHandler { attempt -> check(second !in attempt) { "Insert failed" } }
         val fallback = RecordingFallback()
         val policies = listOf(
-            SplittingRecoveryPolicy(retryBatchSizes = listOf(2, 1), loggingLevel = Level.WARN),
+            SplittingRecoveryPolicy(chunkSizes = listOf(2, 1)),
             FallbackRecoveryPolicy(fallback, Level.WARN),
         )
 

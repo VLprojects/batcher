@@ -1,29 +1,29 @@
 package pro.vlprojects.batcher.handle.recovery
 
 import org.slf4j.LoggerFactory
-import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.restoreInterruption
 import java.util.UUID
 
-// One bad record fails a whole insert, and the handler does not say which: each step retries the failed parts smaller.
-// Parts keep the id of the failed batch: the logs tie them together, and nothing deduplicates by it.
+// One bad record fails a whole insert, and the handler does not say which: each step retries the failed chunks smaller.
+// Chunks keep the id of the failed batch: the logs tie them together, and nothing deduplicates by it.
 public class SplittingRecoveryPolicy<R : Record<*>>(
-    private val retryBatchSizes: List<Int>,
-    private val loggingLevel: Level,
+    private val chunkSizes: List<Int>,
 ) : RecoveryPolicy<R> {
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
     init {
-        require(retryBatchSizes.isNotEmpty()) { "Retry batch sizes must not be empty" }
-        require(retryBatchSizes.all { size -> size > 0 }) {
-            "Retry batch sizes must be positive, [retryBatchSizes: $retryBatchSizes]"
-        }
-        require(retryBatchSizes.zipWithNext().all { (larger, smaller) -> larger > smaller }) {
-            "Retry batch sizes must decrease with every step, [retryBatchSizes: $retryBatchSizes]"
+        require(chunkSizes.isNotEmpty()) { "Chunk sizes must not be empty" }
+        require(
+            chunkSizes.all { chunkSize ->
+                chunkSize > 0
+            },
+        ) { "Chunk sizes must be positive, [chunkSizes: $chunkSizes]" }
+        require(chunkSizes.zipWithNext().all { (larger, smaller) -> larger > smaller }) {
+            "Chunk sizes must decrease with every step, [chunkSizes: $chunkSizes]"
         }
     }
 
@@ -34,35 +34,38 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
     private fun isolateFailedRecords(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
         logger
-            .atLevel(loggingLevel)
+            .atDebug()
             .setCause(failure)
-            .log {
-                "Batch is not handled, retrying it in smaller batches, [batch: $batch, retryBatchSizes: $retryBatchSizes]"
-            }
+            .log { "Batch is not handled, retrying it in chunks, [batch: $batch, chunkSizes: $chunkSizes]" }
 
-        return retryBatchSizes
-            .fold(batch.records) { records, size -> narrowDown(records, toSize = size, batch.id, handler) }
-            .takeIf(List<R>::isNotEmpty)
-            ?.let { failedRecords -> Batch.of(failedRecords, id = batch.id) }
+        var failedRecords = batch.records
+
+        for (chunkSize in chunkSizes) {
+            failedRecords = retryInChunks(failedRecords, chunkSize, batch.id, handler)
+        }
+
+        return when {
+            failedRecords.isEmpty() -> null
+            else -> Batch.of(failedRecords, id = batch.id)
+        }
     }
 
-    // Returns the records of the parts that failed.
-    private fun narrowDown(records: List<R>, toSize: Int, batchId: UUID, handler: BatchHandler<R>) = records
-        .chunked(toSize)
-        .filterNot { part -> isHandled(part, batchId, handler) }
-        .flatten()
+    // Returns the records of the chunks that failed.
+    private fun retryInChunks(records: List<R>, chunkSize: Int, batchId: UUID, handler: BatchHandler<R>) = records
+        .chunked(chunkSize)
+        .map { chunk -> Batch.of(chunk, id = batchId) }
+        .filter { chunk -> hasFailed(chunk, handler) }
+        .flatMap(Batch<R>::records)
 
-    // Once the thread is interrupted, the parts left count as failed without a try.
-    private fun isHandled(part: List<R>, batchId: UUID, handler: BatchHandler<R>) = when {
-        Thread.currentThread().isInterrupted -> {
-            false
+    private fun hasFailed(chunk: Batch<R>, handler: BatchHandler<R>): Boolean {
+        // An interrupted thread must stop: the chunks left count as failed without a try.
+        if (Thread.currentThread().isInterrupted) {
+            return true
         }
 
-        else -> {
-            handler
-                .runCatching { handle(Batch.of(part, id = batchId)) }
-                .onFailure(Throwable::restoreInterruption)
-                .isSuccess
-        }
+        return handler
+            .runCatching { handle(chunk) }
+            .onFailure(Throwable::restoreInterruption)
+            .isFailure
     }
 }
