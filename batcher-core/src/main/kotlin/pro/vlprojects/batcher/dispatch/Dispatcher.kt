@@ -1,6 +1,7 @@
 package pro.vlprojects.batcher.dispatch
 
 import org.slf4j.LoggerFactory
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Lifecycle
 import pro.vlprojects.batcher.Lifecycle.Status
@@ -14,6 +15,7 @@ public class Dispatcher<R : Record<*>>(
     private val buffer: Buffer<R>,
     private val policies: List<EvictionPolicy>,
     private val handlers: List<BatchHandler<R>>,
+    private val loggingLevel: Level,
     // Null when the caller schedules the dispatch itself.
     private val scheduler: DispatchScheduler?,
 ) : Lifecycle {
@@ -77,7 +79,7 @@ public class Dispatcher<R : Record<*>>(
         }
 
         logger
-            .atWarn()
+            .atLevel(loggingLevel)
             .log { "Batch is not handled completely, [handler: $handler, batch: $batch, unhandled: ${unhandled.size}]" }
     }
 

@@ -157,7 +157,7 @@ public final class pro/vlprojects/batcher/dispatch/DispatchScheduler {
 }
 
 public final class pro/vlprojects/batcher/dispatch/Dispatcher : pro/vlprojects/batcher/Lifecycle {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/Buffer;Ljava/util/List;Ljava/util/List;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
+	public fun <init> (Lpro/vlprojects/batcher/buffer/Buffer;Ljava/util/List;Ljava/util/List;Lorg/slf4j/event/Level;Lpro/vlprojects/batcher/dispatch/DispatchScheduler;)V
 	public final fun dispatch ()V
 	public fun start ()V
 	public fun stop ()V

@@ -3,6 +3,7 @@ package pro.vlprojects.batcher.unit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Batcher
 import pro.vlprojects.batcher.accept.Acceptor
@@ -22,6 +23,7 @@ class BatcherTests {
             buffer,
             listOf(FixedEvictionPolicy(required = false)),
             listOf(handler),
+            Level.WARN,
             scheduler = null,
         ),
     )

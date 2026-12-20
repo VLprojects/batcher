@@ -3,6 +3,7 @@ package pro.vlprojects.batcher.unit.dispatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.event.Level
 import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import pro.vlprojects.batcher.dispatch.BatchHandler
@@ -142,7 +143,13 @@ class DispatcherTests {
     @Test
     fun `nothing is dispatched before the dispatcher is started`() {
         val dispatcher =
-            Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(handler), scheduler = null)
+            Dispatcher(
+                buffer,
+                listOf(FixedEvictionPolicy(required = true)),
+                listOf(handler),
+                Level.WARN,
+                scheduler = null,
+            )
 
         dispatcher.dispatch()
 
@@ -164,7 +171,8 @@ class DispatcherTests {
     @Test
     fun `a dispatcher with a scheduler dispatches on its own and stops the schedule before the flush`() {
         val scheduler = DispatchScheduler(Duration.ofMillis(5), testThreadFactory())
-        val dispatcher = Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(handler), scheduler)
+        val dispatcher =
+            Dispatcher(buffer, listOf(FixedEvictionPolicy(required = true)), listOf(handler), Level.WARN, scheduler)
 
         dispatcher.start()
 
@@ -177,5 +185,5 @@ class DispatcherTests {
     private fun createDispatcher(
         policies: List<EvictionPolicy>,
         handlers: List<BatchHandler<TestRecord>>,
-    ) = Dispatcher(buffer, policies, handlers, scheduler = null).apply { start() }
+    ) = Dispatcher(buffer, policies, handlers, Level.WARN, scheduler = null).apply { start() }
 }
