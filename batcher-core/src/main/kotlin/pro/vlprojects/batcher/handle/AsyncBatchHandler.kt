@@ -25,8 +25,8 @@ public class AsyncBatchHandler<R : Record<*>>(
 
     private val executor = Executors.newSingleThreadExecutor(threadFactory)
 
-    // The executor queue has no bound of its own: a slot per batch queued or in progress keeps it to the capacity.
-    private val freeSlots = Semaphore(capacity)
+    // The executor queue has no bound of its own: a permit per batch queued or in progress keeps it to the capacity.
+    private val queueLimiter = Semaphore(capacity)
 
     // Start and stop come from the lifecycle thread, handle from the dispatcher.
     private val lock = ReentrantLock()
@@ -53,7 +53,7 @@ public class AsyncBatchHandler<R : Record<*>>(
         checkHandlerIsProcessing()
 
         when {
-            freeSlots.tryAcquire() -> executor.execute { handleAndFreeSlot(batch) }
+            queueLimiter.tryAcquire() -> executor.execute { handleAndRelease(batch) }
             else -> deflectOverflow(batch)
         }
     }
@@ -83,14 +83,14 @@ public class AsyncBatchHandler<R : Record<*>>(
         .setCause(failure)
         .log { "Back pressure failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
 
-    private fun handleAndFreeSlot(batch: Batch<R>) {
+    private fun handleAndRelease(batch: Batch<R>) {
         try {
             delegate
                 .runCatching { handle(batch) }
                 .onFailure(Throwable::restoreInterruption)
                 .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
         } finally {
-            freeSlots.release()
+            queueLimiter.release()
         }
     }
 
