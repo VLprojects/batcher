@@ -6,10 +6,12 @@ public final class pro/vlprojects/batcher/Batch {
 	public final fun getRecords ()Ljava/util/List;
 	public final fun getSize ()I
 	public fun hashCode ()I
+	public final fun isEmpty ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class pro/vlprojects/batcher/Batch$Factory {
+	public final fun empty (Ljava/util/UUID;)Lpro/vlprojects/batcher/Batch;
 	public final fun of (Ljava/util/List;Ljava/util/UUID;)Lpro/vlprojects/batcher/Batch;
 	public static synthetic fun of$default (Lpro/vlprojects/batcher/Batch$Factory;Ljava/util/List;Ljava/util/UUID;ILjava/lang/Object;)Lpro/vlprojects/batcher/Batch;
 }

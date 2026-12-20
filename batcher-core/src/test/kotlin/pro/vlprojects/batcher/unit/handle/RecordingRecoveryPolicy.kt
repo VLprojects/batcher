@@ -7,7 +7,7 @@ import pro.vlprojects.batcher.unit.TestRecord
 import java.util.concurrent.CopyOnWriteArrayList
 
 class RecordingRecoveryPolicy(
-    private val recovering: (Batch<TestRecord>) -> Batch<TestRecord>? = { null },
+    private val recovering: (Batch<TestRecord>) -> Batch<TestRecord> = { batch -> Batch.empty(batch.id) },
 ) : RecoveryPolicy<TestRecord> {
 
     val recovered = CopyOnWriteArrayList<List<TestRecord>>()
@@ -18,7 +18,7 @@ class RecordingRecoveryPolicy(
         batch: Batch<TestRecord>,
         failure: Throwable,
         handler: BatchHandler<TestRecord>,
-    ): Batch<TestRecord>? {
+    ): Batch<TestRecord> {
         recovered.add(batch.records)
         failures.add(failure)
 

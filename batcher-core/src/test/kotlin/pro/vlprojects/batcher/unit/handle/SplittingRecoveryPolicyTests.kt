@@ -1,7 +1,6 @@
 package pro.vlprojects.batcher.unit.handle
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -29,7 +28,7 @@ class SplittingRecoveryPolicyTests {
 
         val unrecovered = createPolicy(1).recover(batch, failure, handler)
 
-        assertNull(unrecovered)
+        assertTrue(unrecovered.isEmpty())
         assertEquals(listOf(listOf(first), listOf(second), listOf(third), listOf(fourth)), handler.handled)
     }
 
@@ -39,7 +38,7 @@ class SplittingRecoveryPolicyTests {
 
         val unrecovered = createPolicy(2, 1).recover(batch, failure, handler)
 
-        assertEquals(listOf(second), unrecovered?.records)
+        assertEquals(listOf(second), unrecovered.records)
         assertEquals(listOf(listOf(first), listOf(third, fourth)), handler.handled)
         assertEquals(
             listOf(listOf(first, second), listOf(first), listOf(second), listOf(third, fourth)),
@@ -62,7 +61,7 @@ class SplittingRecoveryPolicyTests {
 
         val unrecovered = createPolicy(1).recover(batch, failure, handler)
 
-        assertEquals(batch.id, unrecovered?.id)
+        assertEquals(batch.id, unrecovered.id)
     }
 
     @Test
@@ -95,7 +94,7 @@ class SplittingRecoveryPolicyTests {
         val unrecovered = createPolicy(1).recover(batch, failure, handler)
 
         assertTrue(Thread.interrupted())
-        assertEquals(listOf(second, third, fourth), unrecovered?.records)
+        assertEquals(listOf(second, third, fourth), unrecovered.records)
         assertEquals(listOf(listOf(first)), handler.handled)
     }
 

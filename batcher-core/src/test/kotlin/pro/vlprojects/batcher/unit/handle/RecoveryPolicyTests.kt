@@ -1,7 +1,7 @@
 package pro.vlprojects.batcher.unit.handle
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.slf4j.event.Level
@@ -24,7 +24,7 @@ class RecoveryPolicyTests {
 
         val unrecovered = FallbackRecoveryPolicy(fallback, Level.WARN).recover(batch, failure, handler)
 
-        assertNull(unrecovered)
+        assertTrue(unrecovered.isEmpty())
         assertEquals(listOf(batch.records), fallback.handled)
     }
 
@@ -41,7 +41,7 @@ class RecoveryPolicyTests {
     fun `the discard policy drops the batch`() {
         val unrecovered = DiscardRecoveryPolicy<TestRecord>(Level.WARN).recover(batch, failure, handler)
 
-        assertNull(unrecovered)
+        assertTrue(unrecovered.isEmpty())
         assertEquals(emptyList<Any>(), handler.attempted)
     }
 }

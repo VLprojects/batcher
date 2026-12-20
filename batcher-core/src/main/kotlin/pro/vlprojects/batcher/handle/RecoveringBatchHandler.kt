@@ -28,7 +28,11 @@ public class RecoveringBatchHandler<R : Record<*>>(
         var remaining = batch
 
         for (policy in policies) {
-            remaining = recoverWith(policy, remaining, failure) ?: return
+            remaining = recoverWith(policy, remaining, failure)
+
+            if (remaining.isEmpty()) {
+                return
+            }
         }
 
         throw failure

@@ -21,33 +21,28 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         }
     }
 
-    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
+    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R> {
         if (failure is InterruptedException) {
             return batch
         }
 
         logRetry(batch, failure)
 
-        val unhandled = retryRecursively(batch, splits, handler)
-
-        return when {
-            unhandled.isEmpty() -> null
-            else -> Batch.of(unhandled, id = batch.id)
-        }
+        return retryRecursively(batch, splits, handler)
+            .let { unhandled -> Batch.of(unhandled, id = batch.id) }
     }
 
     // Depth first: a failed part goes down to the smallest split before the next part is tried.
     // Each level drops a split, so the depth never exceeds the number of splits.
     private fun retryRecursively(failed: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         val size = splits.firstOrNull() ?: return failed.records
-        val nextSplits = splits.drop(1)
 
         return failed
             .chunked(size)
             .flatMap { part ->
                 when {
                     attempt(part, handler) -> emptyList()
-                    else -> retryRecursively(part, nextSplits, handler)
+                    else -> retryRecursively(part, splits.drop(1), handler)
                 }
             }
     }

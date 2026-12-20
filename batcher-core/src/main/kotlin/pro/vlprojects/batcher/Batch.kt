@@ -11,9 +11,7 @@ public class Batch<out R : Record<*>> private constructor(
     public val size: Int
         get() = records.size
 
-    init {
-        require(records.isNotEmpty()) { "Batch must hold at least one record, [id: $id]" }
-    }
+    public fun isEmpty(): Boolean = records.isEmpty()
 
     // Parts keep the id: the logs tie them to this batch, and nothing deduplicates by it.
     public fun chunked(size: Int): List<Batch<R>> = records
@@ -33,5 +31,7 @@ public class Batch<out R : Record<*>> private constructor(
             records: List<R>,
             id: UUID = UUID.randomUUID(),
         ): Batch<R> = Batch(id, records)
+
+        public fun empty(id: UUID): Batch<Nothing> = Batch(id, emptyList())
     }
 }
