@@ -26,7 +26,7 @@ public class AsyncBatchHandler<R : Record<*>>(
     private val executor = Executors.newSingleThreadExecutor(threadFactory)
 
     // The executor queue has no bound of its own: a permit per batch queued or in progress keeps it to the capacity.
-    private val queueLimiter = Semaphore(capacity)
+    private val queueSpace = Semaphore(capacity)
 
     // Start and stop come from the lifecycle thread, handle from the dispatcher.
     private val lock = ReentrantLock()
@@ -49,12 +49,17 @@ public class AsyncBatchHandler<R : Record<*>>(
         delegate.stop()
     }
 
-    override fun handle(batch: Batch<R>): Unit = lock.withLock {
-        checkHandlerIsProcessing()
+    override fun handle(batch: Batch<R>) {
+        lock.withLock {
+            checkHandlerIsProcessing()
 
-        when {
-            queueLimiter.tryAcquire() -> executor.execute { handleAndRelease(batch) }
-            else -> deflectOverflow(batch)
+            if (queueSpace.tryAcquire()) {
+                executor.execute { handleAndRelease(batch) }
+
+                return
+            }
+
+            deflectOverflow(batch)
         }
     }
 
@@ -90,7 +95,7 @@ public class AsyncBatchHandler<R : Record<*>>(
                 .onFailure(Throwable::restoreInterruption)
                 .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
         } finally {
-            queueLimiter.release()
+            queueSpace.release()
         }
     }
 
