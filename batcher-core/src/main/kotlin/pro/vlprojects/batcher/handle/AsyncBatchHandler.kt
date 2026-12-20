@@ -87,12 +87,10 @@ public class AsyncBatchHandler<R : Record<*>>(
         .setCause(failure)
         .log { "Back pressure failed, [policy: ${policy::class.simpleName}, batch: $batch]" }
 
-    private fun handleInBackground(batch: Batch<R>) {
-        delegate
-            .runCatching { handle(batch) }
-            .onFailure(Throwable::restoreInterruption)
-            .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
-    }
+    private fun handleInBackground(batch: Batch<R>) = delegate
+        .runCatching { handle(batch) }
+        .onFailure(Throwable::restoreInterruption)
+        .onFailure { failure -> logUnrecoveredBatch(batch, failure) }
 
     private fun logUnrecoveredBatch(batch: Batch<R>, failure: Throwable) = logger
         .atError()
