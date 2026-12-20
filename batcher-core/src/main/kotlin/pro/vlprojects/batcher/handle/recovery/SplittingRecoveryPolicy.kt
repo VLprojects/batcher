@@ -39,25 +39,20 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         return failed
             .chunked(size)
-            .flatMap { part -> handleOrSplit(part, splits, handler) }
+            .flatMap { part -> attempt(part, splits, handler) }
     }
 
-    // A failed part is split by the sizes after the one that made it.
-    private fun handleOrSplit(part: Batch<R>, splits: List<Int>, handler: BatchHandler<R>) = when {
-        attempt(part, handler) -> emptyList()
-        else -> retryRecursively(part, splits.drop(1), handler)
-    }
-
-    // Once the thread is interrupted, nothing is tried: the parts left stay unhandled.
-    private fun attempt(part: Batch<R>, handler: BatchHandler<R>): Boolean {
+    // A failed attempt retries the part split by the next size; once the thread is interrupted, nothing is tried.
+    private fun attempt(part: Batch<R>, splits: List<Int>, handler: BatchHandler<R>): List<R> {
         if (Thread.currentThread().isInterrupted) {
-            return false
+            return part.records
         }
 
         return handler
             .runCatching { handle(part) }
             .onFailure(Throwable::restoreInterruption)
-            .isSuccess
+            .map { emptyList<R>() }
+            .getOrElse { _ -> retryRecursively(part, splits.drop(1), handler) }
     }
 
     private fun logRetry(batch: Batch<R>, failure: Throwable) = logger
