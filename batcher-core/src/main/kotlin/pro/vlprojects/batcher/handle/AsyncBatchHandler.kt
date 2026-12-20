@@ -59,12 +59,12 @@ public class AsyncBatchHandler<R : Record<*>>(
         }
     }
 
-    // Only the dispatcher adds under this lock and the thread only takes, so the space cannot run out after the check.
-    private fun isQueueFull() = queue.remainingCapacity() == 0
-
     private fun checkHandlerIsProcessing() = check(status.isProcessing()) {
         "Async batch handler is not processing, [status: $status]"
     }
+
+    // Only the dispatcher adds under this lock and the thread only takes, so the space cannot run out after the check.
+    private fun isQueueFull() = queue.remainingCapacity() == 0
 
     private fun deflectOverflow(batch: Batch<R>) {
         val deflected = policies.any { policy -> isDeflectedBy(policy, batch) }
