@@ -7,6 +7,7 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 class ScriptedHandler(
+    private val leaving: (List<TestRecord>) -> List<TestRecord> = { emptyList() },
     private val handling: (List<TestRecord>) -> Unit = {},
 ) : BatchHandler<TestRecord> {
 
@@ -28,11 +29,15 @@ class ScriptedHandler(
         events.add("stop")
     }
 
-    override fun handle(batch: Batch<TestRecord>) {
+    override fun handle(batch: Batch<TestRecord>): Batch<TestRecord> {
         attempted.add(batch.records)
         ids.add(batch.id)
         threads.add(Thread.currentThread().name)
         handling(batch.records)
         handled.add(batch.records)
+
+        return batch.records
+            .let(leaving)
+            .let { unhandled -> Batch.of(unhandled, id = batch.id) }
     }
 }

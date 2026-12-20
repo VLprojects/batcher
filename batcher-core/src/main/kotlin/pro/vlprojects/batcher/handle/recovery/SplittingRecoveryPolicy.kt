@@ -6,7 +6,7 @@ import pro.vlprojects.batcher.Record
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.handle.restoreInterruption
 
-// One bad record fails a whole insert, and the handler does not say which: each split retries the failures smaller.
+// One bad record fails a whole insert, and the handler may not say which: each split retries the failed parts smaller.
 public class SplittingRecoveryPolicy<R : Record<*>>(
     private val splits: List<Int>,
 ) : RecoveryPolicy<R> {
@@ -21,7 +21,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         }
     }
 
-    override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R> {
+    override fun recover(batch: Batch<R>, failure: Throwable?, handler: BatchHandler<R>): Batch<R> {
         if (failure is InterruptedException) {
             return batch
         }
@@ -47,6 +47,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
     }
 
     // Once the thread is interrupted, nothing is tried: the parts left count as failed.
+    // A part with anything left counts as failed as a whole.
     private fun handle(part: Batch<R>, handler: BatchHandler<R>): Boolean {
         if (Thread.currentThread().isInterrupted) {
             return false
@@ -55,10 +56,11 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         return handler
             .runCatching { handle(part) }
             .onFailure(Throwable::restoreInterruption)
-            .isSuccess
+            .map(Batch<R>::isEmpty)
+            .getOrDefault(false)
     }
 
-    private fun logRetry(batch: Batch<R>, failure: Throwable) = logger
+    private fun logRetry(batch: Batch<R>, failure: Throwable?) = logger
         .atDebug()
         .setCause(failure)
         .log { "Batch is not handled, retrying it in parts, [batch: $batch, splits: $splits]" }

@@ -12,11 +12,11 @@ class RecordingRecoveryPolicy(
 
     val recovered = CopyOnWriteArrayList<List<TestRecord>>()
 
-    val failures = CopyOnWriteArrayList<Throwable>()
+    val failures = CopyOnWriteArrayList<Throwable?>()
 
     override fun recover(
         batch: Batch<TestRecord>,
-        failure: Throwable,
+        failure: Throwable?,
         handler: BatchHandler<TestRecord>,
     ): Batch<TestRecord> {
         recovered.add(batch.records)

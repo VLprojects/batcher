@@ -4,8 +4,8 @@ import pro.vlprojects.batcher.Batch
 import pro.vlprojects.batcher.Lifecycle
 import pro.vlprojects.batcher.Record
 
-// At least once: a throw from any handler dispatches the batch to all of them again, so handling must be idempotent.
-public interface BatchHandler<in R : Record<*>> : Lifecycle {
-
-    public fun handle(batch: Batch<R>)
+// Returns the records it did not handle, an empty batch when it handled all; a throw means it handled none.
+// At least once: anything left dispatches the batch to all handlers again, so handling must be idempotent.
+public interface BatchHandler<R : Record<*>> : Lifecycle {
+    public fun handle(batch: Batch<R>): Batch<R>
 }

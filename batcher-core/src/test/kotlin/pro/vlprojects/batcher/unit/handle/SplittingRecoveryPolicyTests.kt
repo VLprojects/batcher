@@ -47,6 +47,19 @@ class SplittingRecoveryPolicyTests {
     }
 
     @Test
+    fun `a part the handler leaves records of is split as a whole`() {
+        val handler = ScriptedHandler(leaving = { attempt -> attempt.filter { record -> record == second } })
+
+        val unrecovered = createPolicy(2, 1).recover(batch, failure = null, handler)
+
+        assertEquals(listOf(second), unrecovered.records)
+        assertEquals(
+            listOf(listOf(first, second), listOf(first), listOf(second), listOf(third, fourth)),
+            handler.attempted,
+        )
+    }
+
+    @Test
     fun `no more steps run once every part is handled`() {
         val handler = ScriptedHandler()
 

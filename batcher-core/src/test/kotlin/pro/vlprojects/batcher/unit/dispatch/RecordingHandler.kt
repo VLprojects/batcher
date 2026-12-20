@@ -7,6 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 class RecordingHandler(
     private val failure: Exception? = null,
+    private val unhandled: List<TestRecord> = emptyList(),
 ) : BatchHandler<TestRecord> {
 
     val handled = CopyOnWriteArrayList<Batch<TestRecord>>()
@@ -15,8 +16,10 @@ class RecordingHandler(
 
     override fun stop() {}
 
-    override fun handle(batch: Batch<TestRecord>) {
+    override fun handle(batch: Batch<TestRecord>): Batch<TestRecord> {
         handled.add(batch)
         failure?.let { cause -> throw cause }
+
+        return Batch.of(unhandled, id = batch.id)
     }
 }
