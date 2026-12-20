@@ -16,15 +16,14 @@ class BatcherTests {
     private val handler = RecordingEventsHandler(buffer.events)
 
     private val batcher = Batcher(
-        buffer = buffer,
         acceptor = Acceptor(buffer, emptyList()),
+        buffer = buffer,
         dispatcher = Dispatcher(
             buffer,
             listOf(FixedEvictionPolicy(required = false)),
             listOf(handler),
             scheduler = null,
         ),
-        handlers = listOf(handler),
     )
 
     @Test

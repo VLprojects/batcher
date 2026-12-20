@@ -25,7 +25,9 @@ public class Dispatcher<R : Record<*>>(
 
     private var status = Status.PENDING
 
+    // Handlers start before the first dispatch and stop after the flush has handed them what was left.
     override fun start() {
+        handlers.forEach(Lifecycle::start)
         lock.withLock { status = status.transit(to = Status.PROCESSING) }
         scheduler?.start(::dispatch)
     }
@@ -37,6 +39,7 @@ public class Dispatcher<R : Record<*>>(
             status = status.transit(to = Status.STOPPED)
             buffer.flush().forEach(::broadcast)
         }
+        handlers.forEach(Lifecycle::stop)
     }
 
     // A schedule may still call this before start or after stop: there is nothing to do then.

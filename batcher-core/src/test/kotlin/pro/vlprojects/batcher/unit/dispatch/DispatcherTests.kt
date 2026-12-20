@@ -8,10 +8,12 @@ import pro.vlprojects.batcher.buffer.eviction.EvictionPolicy
 import pro.vlprojects.batcher.dispatch.BatchHandler
 import pro.vlprojects.batcher.dispatch.DispatchScheduler
 import pro.vlprojects.batcher.dispatch.Dispatcher
+import pro.vlprojects.batcher.unit.RecordingEventsHandler
 import pro.vlprojects.batcher.unit.TestRecord
 import pro.vlprojects.batcher.unit.awaitUntil
 import pro.vlprojects.batcher.unit.buffer.FixedEvictionPolicy
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 
 class DispatcherTests {
 
@@ -103,6 +105,17 @@ class DispatcherTests {
         assertEquals(1, buffer.flushes)
         assertEquals(listOf(batch), handler.handled)
         assertEquals(emptyList<Any>(), buffer.unacknowledged)
+    }
+
+    @Test
+    fun `the dispatcher starts the handlers and stops them after the flush`() {
+        val events = CopyOnWriteArrayList<String>()
+        val dispatcher =
+            createDispatcher(listOf(FixedEvictionPolicy(required = false)), listOf(RecordingEventsHandler(events)))
+
+        dispatcher.stop()
+
+        assertEquals(listOf("handler start", "handle", "handler stop"), events)
     }
 
     @Test

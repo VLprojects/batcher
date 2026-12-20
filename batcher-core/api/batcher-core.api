@@ -14,7 +14,7 @@ public final class pro/vlprojects/batcher/Batch$Factory {
 }
 
 public final class pro/vlprojects/batcher/Batcher : pro/vlprojects/batcher/Lifecycle {
-	public fun <init> (Lpro/vlprojects/batcher/buffer/RecordBuffer;Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/dispatch/Dispatcher;Ljava/util/List;)V
+	public fun <init> (Lpro/vlprojects/batcher/accept/Acceptor;Lpro/vlprojects/batcher/buffer/RecordBuffer;Lpro/vlprojects/batcher/dispatch/Dispatcher;)V
 	public final fun process (Ljava/util/Collection;)V
 	public final fun process (Lpro/vlprojects/batcher/Record;)V
 	public fun start ()V
