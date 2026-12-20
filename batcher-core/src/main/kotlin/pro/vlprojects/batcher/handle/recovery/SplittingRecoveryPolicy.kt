@@ -28,8 +28,9 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
         logRetry(batch, failure)
 
-        return splitAndRetry(batch, splits, handler)
-            .let { unhandled -> Batch.of(unhandled, id = batch.id) }
+        val unhandled = splitAndRetry(batch, splits, handler)
+
+        return Batch.of(unhandled, id = batch.id)
     }
 
     // The sequence keeps it depth first: a failed part goes down to the smallest split before the next part is attempted.
