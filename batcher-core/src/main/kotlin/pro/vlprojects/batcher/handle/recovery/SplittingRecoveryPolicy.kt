@@ -27,10 +27,10 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
 
     override fun recover(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? = when (failure) {
         is InterruptedException -> batch
-        else -> isolateFailedRecords(batch, failure, handler)
+        else -> retryBySplitting(batch, failure, handler)
     }
 
-    private fun isolateFailedRecords(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
+    private fun retryBySplitting(batch: Batch<R>, failure: Throwable, handler: BatchHandler<R>): Batch<R>? {
         logger
             .atDebug()
             .setCause(failure)
@@ -41,7 +41,7 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         var failedRecords = batch.records
 
         for (batchSize in descendingBatchSizes) {
-            failedRecords = retryInBatches(failedRecords, batchSize, batch.id, handler)
+            failedRecords = splitAndRetry(failedRecords, batchSize, batch.id, handler)
         }
 
         return when {
@@ -50,22 +50,22 @@ public class SplittingRecoveryPolicy<R : Record<*>>(
         }
     }
 
-    // Returns the records of the batches that failed.
-    private fun retryInBatches(records: List<R>, batchSize: Int, batchId: UUID, handler: BatchHandler<R>) = records
+    // Returns the records of the smaller batches that failed.
+    private fun splitAndRetry(records: List<R>, batchSize: Int, batchId: UUID, handler: BatchHandler<R>) = records
         .chunked(batchSize)
         .map { part -> Batch.of(part, id = batchId) }
-        .filter { batch -> hasFailed(batch, handler) }
-        .flatMap(Batch<R>::records)
+        .flatMap { batch -> retry(batch, handler) }
 
-    private fun hasFailed(batch: Batch<R>, handler: BatchHandler<R>): Boolean {
-        // An interrupted thread must stop: the batches left count as failed without a try.
+    // Returns the records left unhandled: all of them on a failure or once the thread is interrupted.
+    private fun retry(batch: Batch<R>, handler: BatchHandler<R>): List<R> {
         if (Thread.currentThread().isInterrupted) {
-            return true
+            return batch.records
         }
 
         return handler
             .runCatching { handle(batch) }
             .onFailure(Throwable::restoreInterruption)
-            .isFailure
+            .map { emptyList<R>() }
+            .getOrDefault(batch.records)
     }
 }
